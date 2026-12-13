@@ -1,2 +1,13 @@
+[project]
+name = "pyphaseviz"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "Flask>=3.0",
+    "google-genai>=1.0",
+    "python-dotenv>=1.0",
+    "reportlab>=4.0",
+]
+
 [tool.vercel]
 entrypoint = "compiler_gui:app"
