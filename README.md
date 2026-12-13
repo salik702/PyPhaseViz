@@ -14,7 +14,6 @@
 [![Monaco](https://img.shields.io/badge/Monaco%20Editor-0.45.0-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)](https://microsoft.github.io/monaco-editor/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![Tests](https://img.shields.io/badge/Tests-72%20Passing-brightgreen?style=for-the-badge&logo=pytest&logoColor=white)](#-testing)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
 <br/>
 
@@ -298,8 +297,7 @@ PyPhaseViz/
 ├── templates/
 │   └── index.html        # Monaco IDE + AI sidebar
 ├── tests/                # unittest suites (72 tests)
-├── .env.example          # Configuration template (copy to .env; never commit .env)
-└── LICENSE               # MIT license
+└── .env.example          # Configuration template (copy to .env; never commit .env)
 ```
 
 ---
@@ -329,10 +327,6 @@ Contributions to improve the compiler phases, grammar coverage or AI teaching mo
 5. Open a Pull Request
 
 ---
-
-## 📄 License
-
-This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
 
 <div align="center">
 
