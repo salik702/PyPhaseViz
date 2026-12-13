@@ -144,6 +144,14 @@ python test.py                # quick smoke check
 python -m unittest discover -s tests -v   # full suite (72 tests, no key needed)
 ```
 
+### Deploying to Vercel
+
+Vercel uses `pyproject.toml` to load the Flask app from `compiler_gui.py`;
+runtime dependencies continue to come from `requirements.txt`. No `vercel.json`
+is needed for this entrypoint. To enable Gemini in production, set
+`GEMINI_API_KEY` in the Vercel project's Environment Variables instead of
+committing a `.env` file.
+
 ### Enabling the AI assistant (Gemini)
 
 1. Get a key at <https://aistudio.google.com/apikey>

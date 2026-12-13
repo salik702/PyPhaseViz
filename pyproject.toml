@@ -1,0 +1,2 @@
+[tool.vercel]
+entrypoint = "compiler_gui:app"
