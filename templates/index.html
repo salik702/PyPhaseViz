@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PyPhaseViz — AI-Powered Compiler IDE</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1115; --panel:#161a21; --panel2:#1c212b; --border:#2a2f3a;
+  --text:#e6e9ef; --muted:#9aa3b2; --accent:#4f7cff; --accent2:#3b63d8;
+  --green:#2ea36b; --red:#e05252; --amber:#d9930d; --code-bg:#10131a;
+  --chip:#232936; --hover:#232936;
+}
+body.light{
+  --bg:#f4f5f7; --panel:#ffffff; --panel2:#eef0f4; --border:#d7dbe3;
+  --text:#1b2430; --muted:#5b6575; --accent:#2f5de1; --accent2:#2451c4;
+  --chip:#e6eaf3; --hover:#e9edf5; --code-bg:#f7f8fa;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);
+  display:flex;flex-direction:column;overflow:hidden;font-size:14px;line-height:1.45}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
+  outline:2px solid var(--accent);outline-offset:1px}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- top bar ---------- */
+.topbar{height:48px;flex:0 0 48px;background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;padding:0 12px;z-index:30}
+.logo{font-weight:700;font-size:16px;letter-spacing:.2px;margin-right:4px;white-space:nowrap}
+.logo .accent{color:var(--accent)}
+.topbar .spacer{flex:1}
+.tbtn{background:transparent;border:1px solid transparent;color:var(--text);padding:6px 10px;
+  border-radius:6px;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tbtn:hover{background:var(--hover)}
+.tbtn.bordered{border-color:var(--border)}
+.tbtn.primary{background:var(--accent);color:#fff;font-weight:600}
+.tbtn.primary:hover{background:var(--accent2)}
+.tbtn.run{background:var(--green);color:#fff;font-weight:600}
+.tbtn.run:hover{filter:brightness(1.08)}
+.tbtn:disabled{opacity:.45;cursor:not-allowed}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block}
+.ai-dot.on{background:var(--green)}
+select,input[type=number],textarea.inp{background:var(--panel2);color:var(--text);
+  border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:13px}
+textarea.inp{width:100%;resize:vertical}
+
+/* ---------- layout ---------- */
+.main{flex:1;display:flex;min-height:0;position:relative}
+.left{width:250px;flex:0 0 250px;background:var(--panel);border-right:1px solid var(--border);
+  overflow-y:auto;display:flex;flex-direction:column}
+.left.hidden{display:none}
+.side-section{border-bottom:1px solid var(--border);padding:10px}
+.side-section h3{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);
+  margin-bottom:8px}
+.side-item{display:flex;align-items:center;gap:7px;width:100%;text-align:left;background:transparent;
+  border:none;color:var(--text);padding:6px 8px;border-radius:6px;font-size:13px}
+.side-item:hover{background:var(--hover)}
+.side-item .sub{display:block;font-size:11px;color:var(--muted)}
+.side-item.active{background:var(--chip)}
+.dirty-dot{width:7px;height:7px;border-radius:50%;background:var(--amber);margin-left:auto;flex:0 0 7px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;font-size:13px}
+.setting-row label{color:var(--muted)}
+
+.center{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.editor-tabs{flex:0 0 36px;background:var(--panel2);border-bottom:1px solid var(--border);
+  display:flex;align-items:flex-end;gap:2px;padding:4px 8px 0;overflow-x:auto}
+.etab{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--border);
+  border-bottom:none;border-radius:7px 7px 0 0;background:var(--panel);font-size:12.5px;color:var(--muted);
+  white-space:nowrap}
+.etab.active{color:var(--text);background:var(--code-bg);border-bottom:1px solid var(--code-bg);margin-bottom:-1px}
+.etab .close{background:transparent;border:none;color:var(--muted);font-size:14px;line-height:1;padding:0 2px}
+.etab .close:hover{color:var(--red)}
+.etab-add{background:transparent;border:none;color:var(--muted);font-size:17px;padding:4px 8px}
+.etab-add:hover{color:var(--text)}
+.editor-toolbar{flex:0 0 38px;background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:6px;padding:0 10px}
+.editor-wrap{flex:1;min-height:120px;position:relative;background:var(--code-bg)}
+#monacoContainer{position:absolute;inset:0;display:none}
+#fallbackEditor{position:absolute;inset:0;width:100%;height:100%;background:var(--code-bg);color:var(--text);
+  border:none;outline:none;resize:none;padding:14px 16px;font-family:'JetBrains Mono',Consolas,monospace;
+  font-size:14px;line-height:1.55;tab-size:4}
+body.light #fallbackEditor{background:#f7f8fa}
+
+/* ---------- bottom panel ---------- */
+.bottom{flex:0 0 252px;background:var(--panel);border-top:1px solid var(--border);
+  display:flex;flex-direction:column;min-height:0}
+.bottom-tabs{flex:0 0 34px;display:flex;align-items:center;gap:2px;padding:0 8px;
+  border-bottom:1px solid var(--border);overflow-x:auto}
+.btab{background:transparent;border:none;color:var(--muted);padding:7px 11px;font-size:12.5px;
+  border-bottom:2px solid transparent;white-space:nowrap}
+.btab:hover{color:var(--text)}
+.btab.active{color:var(--text);border-bottom-color:var(--accent)}
+.badge{background:var(--red);color:#fff;border-radius:9px;font-size:10.5px;padding:1px 6px;margin-left:5px}
+.badge.ok{background:var(--green)}
+.badge.warn{background:var(--amber)}
+.bpanel{flex:1;overflow:auto;padding:12px 14px;display:none;min-height:0}
+.bpanel.show{display:block}
+.bpanel h4{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:4px 0 8px}
+pre.out{background:var(--code-bg);border:1px solid var(--border);border-radius:7px;padding:11px 13px;
+  font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word;min-height:44px}
+.muted{color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border:1px solid var(--border);padding:5px 9px;text-align:left}
+th{background:var(--panel2);color:var(--muted);font-weight:600}
+td.mono,th.mono{font-family:'JetBrains Mono',Consolas,monospace}
+.tok-type{color:var(--accent);font-weight:600}
+body.light .tok-type{color:var(--accent2)}
+.problem{display:flex;gap:9px;align-items:flex-start;padding:7px 9px;border-radius:6px;cursor:pointer;font-size:13px}
+.problem:hover{background:var(--hover)}
+.problem .lvl{flex:0 0 auto;font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px;color:#fff;margin-top:1px}
+.problem .lvl.error{background:var(--red)}
+.problem .lvl.warning{background:var(--amber)}
+.split2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.split2{grid-template-columns:1fr}}
+ol.codelist{list-style:none;font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px;line-height:1.65}
+ol.codelist li{padding:2px 8px;border-radius:4px;display:flex;gap:10px}
+ol.codelist li .idx{color:var(--muted);flex:0 0 30px;text-align:right;user-select:none}
+ol.codelist li.clickable{cursor:pointer}
+ol.codelist li.clickable:hover{background:var(--hover)}
+ol.codelist li.hl{background:var(--chip);outline:1px solid var(--accent)}
+ol.codelist li .cmt{color:var(--muted)}
+.chip{display:inline-block;background:var(--chip);border-radius:20px;padding:3px 11px;font-size:12px;margin:0 6px 6px 0}
+.chip b{color:var(--accent)}
+body.light .chip b{color:var(--accent2)}
+.note{font-size:12.5px;color:var(--muted);margin:3px 0}
+.ast-node{margin-left:16px;border-left:1px solid var(--border);padding-left:10px}
+#astTree{overflow-x:auto;padding-bottom:6px}
+.ast-head{font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px;padding:3px 0;white-space:nowrap}
+.ast-type{background:var(--chip);border-radius:4px;padding:1px 7px;font-weight:600;margin-right:6px}
+.ast-branch{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:5px 0 2px}
+.learn-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.learn-btn{background:var(--panel2);border:1px solid var(--border);color:var(--muted);
+  border-radius:6px;padding:6px 11px;font-size:12.5px}
+.learn-btn.active{color:#fff;background:var(--accent);border-color:var(--accent)}
+.learn-btn.failed{border-color:var(--red);color:var(--red)}
+.learn-content{font-size:13.5px;line-height:1.65;max-width:880px}
+.learn-content h3{font-size:15px;margin-bottom:6px}
+.learn-content p{margin-bottom:8px}
+.learn-content code{background:var(--chip);padding:1px 5px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px}
+.learn-content ul{margin:0 0 8px 18px}
+.step-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+
+/* ---------- status bar ---------- */
+.statusbar{flex:0 0 26px;background:var(--accent2);color:#fff;display:flex;align-items:center;
+  gap:16px;padding:0 12px;font-size:12px;z-index:30}
+body.light .statusbar{background:var(--accent)}
+.statusbar .spacer{flex:1}
+
+/* ---------- AI panel ---------- */
+.ai-panel{width:392px;flex:0 0 392px;background:var(--panel);border-left:1px solid var(--border);
+  display:none;flex-direction:column;min-height:0;z-index:25}
+.ai-panel.open{display:flex}
+.ai-head{flex:0 0 auto;padding:11px 13px;border-bottom:1px solid var(--border)}
+.ai-head h3{font-size:14px;display:flex;align-items:center;gap:8px}
+.ai-status{font-size:11.5px;margin-top:5px;color:var(--muted);line-height:1.5}
+.ai-status.ok{color:var(--green)}
+.ai-status.warn{color:var(--amber)}
+.ai-quick{display:flex;flex-wrap:wrap;gap:6px;padding:10px 13px 4px}
+.qchip{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:16px;
+  padding:5px 11px;font-size:12px}
+.qchip:hover{border-color:var(--accent)}
+.ai-messages{flex:1;overflow-y:auto;padding:12px 13px;display:flex;flex-direction:column;gap:11px;min-height:0}
+.msg{border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6;max-width:100%}
+.msg.user{background:var(--chip);align-self:flex-end;white-space:pre-wrap}
+.msg.assistant{background:var(--panel2);border:1px solid var(--border);align-self:stretch}
+.msg .src{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:5px}
+.msg pre.code-block{background:var(--code-bg);border:1px solid var(--border);border-radius:7px;
+  padding:10px 12px;font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px;
+  overflow-x:auto;white-space:pre;margin:7px 0}
+.msg code.inline{background:var(--chip);padding:1px 5px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px}
+.msg-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.msg-actions button{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600}
+.msg-actions button.secondary{background:var(--panel);border:1px solid var(--border);color:var(--text)}
+.msg-actions button:hover{filter:brightness(1.1)}
+.suggest-box{border:1px solid var(--accent);border-radius:8px;padding:9px 11px;margin-top:9px;background:var(--code-bg)}
+.suggest-box h5{font-size:12px;margin-bottom:6px}
+.suggest-box pre{font-family:'JetBrains Mono',Consolas,monospace;font-size:11.5px;white-space:pre-wrap;max-height:150px;overflow:auto;margin-bottom:6px}
+.suggest-box .lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.attach-chip{display:none;align-items:center;gap:7px;background:var(--chip);border-radius:6px;
+  padding:5px 9px;font-size:12px;margin:0 13px 8px;max-width:calc(100% - 26px)}
+.attach-chip.show{display:flex}
+.attach-chip code{font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.attach-chip button{background:transparent;border:none;color:var(--muted);font-size:14px}
+.ai-input-row{flex:0 0 auto;padding:10px 13px;border-top:1px solid var(--border)}
+.ai-input-row textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--border);
+  border-radius:8px;padding:9px 11px;font-family:inherit;font-size:13px;resize:vertical;min-height:42px;max-height:120px;outline:none}
+.ai-input-row textarea:focus{border-color:var(--accent)}
+.ai-send-row{display:flex;gap:7px;margin-top:8px;align-items:center}
+.ai-send-row .spacer{flex:1}
+.fab{position:fixed;right:18px;bottom:38px;width:52px;height:52px;border-radius:50%;
+  background:var(--accent);color:#fff;border:none;font-size:23px;
+  box-shadow:0 2px 10px rgba(0,0,0,.28);z-index:40;display:flex;align-items:center;justify-content:center}
+.fab:hover{filter:brightness(1.1)}
+body.ai-open .fab{display:none}
+.toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%) translateY(20px);background:#22262f;color:#fff;
+  border:1px solid var(--border);padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;
+  transition:all .25s;z-index:60;max-width:80%;text-align:center}
+body.light .toast{background:#232936}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.loading-txt{color:var(--muted);font-style:italic}
+@media(max-width:1150px){
+  .left{position:absolute;top:0;bottom:0;left:0;z-index:35;box-shadow:4px 0 18px rgba(0,0,0,.3)}
+  .ai-panel{position:absolute;top:0;bottom:0;right:0;width:min(392px,94vw);box-shadow:-4px 0 18px rgba(0,0,0,.3)}
+}
+@media(max-width:760px){
+  .topbar{overflow-x:auto;scrollbar-width:none}
+  .topbar::-webkit-scrollbar{display:none}
+  .topbar .tbtn{padding:6px 8px;flex:0 0 auto}
+  /* duplicates of editor-toolbar actions; keeps Run visible on phones */
+  #btnFormat,#btnCopyCode,#btnCompile{display:none}
+  .editor-toolbar{overflow-x:auto;scrollbar-width:none}
+  .editor-toolbar::-webkit-scrollbar{display:none}
+  #editorHint{display:none}
+  .statusbar{overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+  .statusbar::-webkit-scrollbar{display:none}
+}
+
+/* ---------- main navigation + workspace views ---------- */
+:root{--radius:6px;--radius-lg:8px}
+.mainnav{flex:0 0 38px;background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;align-items:stretch;gap:2px;padding:0 10px;overflow-x:auto;scrollbar-width:none;z-index:29}
+.mainnav::-webkit-scrollbar{display:none}
+.navbtn{background:transparent;border:none;border-bottom:2px solid transparent;color:var(--muted);
+  padding:0 13px;font-size:13px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.navbtn:hover{color:var(--text)}
+.navbtn.active{color:var(--text);border-bottom-color:var(--accent)}
+.view-hidden{display:none!important}
+.view{flex:1;min-height:0;display:none;background:var(--bg)}
+.view.show{display:flex}
+.view-scroll{flex:1;overflow-y:auto;padding:18px 22px;min-width:0}
+.view h2.view-title{font-size:19px;font-weight:600;letter-spacing:-.2px;margin-bottom:4px}
+.view .view-sub{color:var(--muted);font-size:13px;margin-bottom:16px;max-width:820px;line-height:1.55}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:14px 16px;margin-bottom:14px}
+.card h3{font-size:13px;font-weight:600;margin-bottom:8px}
+.card h4{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:12px 0 6px}
+.grid2{display:grid;grid-template-columns:300px 1fr;gap:14px;align-items:start}
+.grid2-wide{display:grid;grid-template-columns:340px 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.grid2,.grid2-wide{grid-template-columns:1fr}}
+.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:2px;gap:2px}
+.seg button{background:transparent;border:none;color:var(--muted);border-radius:5px;padding:5px 12px;font-size:12.5px;font-weight:500}
+.seg button.active{background:var(--accent);color:#fff}
+.suggest-q{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--border);
+  color:var(--text);border-radius:var(--radius);padding:8px 11px;font-size:12.5px;margin-bottom:7px;line-height:1.45}
+.suggest-q:hover{border-color:var(--accent)}
+.suggest-q small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.det-item{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--border);
+  border-radius:var(--radius);color:var(--text);padding:9px 11px;margin-bottom:7px;font-size:12.5px;line-height:1.45}
+.det-item:hover{border-color:var(--accent)}
+.det-item.active{border-color:var(--accent);background:var(--chip)}
+.det-item .meta{color:var(--muted);font-size:11px;margin-top:3px}
+.cat-chip{display:inline-block;font-size:10.5px;font-weight:600;border-radius:9px;padding:1px 8px;color:#fff;background:var(--accent2);vertical-align:1px}
+.cat-chip.sev-error{background:var(--red)}
+.cat-chip.sev-warning{background:var(--amber)}
+.kv{font-size:12.5px;line-height:1.7}
+.kv b{color:var(--muted);font-weight:500;display:inline-block;min-width:118px}
+.src-line{background:var(--code-bg);border:1px solid var(--border);border-radius:var(--radius);
+  padding:8px 11px;font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px;white-space:pre;overflow-x:auto;margin:6px 0}
+.prof-chat{display:flex;flex-direction:column;min-height:0}
+.prof-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:11px;padding:4px 2px;min-height:220px;max-height:52vh}
+.grammar-line{font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px;padding:4px 9px;border-radius:4px;cursor:pointer;white-space:pre;overflow-x:auto}
+.grammar-line:hover{background:var(--hover)}
+.grammar-line.selected{background:var(--chip);outline:1px solid var(--accent)}
+.deriv-step{font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px;padding:3px 9px;border-radius:4px;white-space:pre;overflow-x:auto;color:var(--muted)}
+.deriv-step.hl{background:var(--chip);color:var(--text);outline:1px solid var(--accent)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px 12px}
+.stat .num{font-size:19px;font-weight:600}
+.stat .lbl2{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+.checkrow{display:flex;gap:9px;align-items:baseline;font-size:13px;padding:3.5px 0}
+.checkrow .ok{color:var(--green);font-weight:700}
+.checkrow .no{color:var(--muted);font-weight:700}
+.ast-head{cursor:pointer;border-radius:4px}
+.ast-head:hover{background:var(--hover)}
+.ast-head.selected{background:var(--chip);outline:1px solid var(--accent)}
+.ast-node.collapsed>.ast-children{display:none}
+.ast-tgl{color:var(--muted);display:inline-block;width:14px;text-align:center;margin-right:2px;user-select:none}
+.progress-txt{font-size:13px;color:var(--muted);margin-top:8px;min-height:18px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:760px){
+  .view-scroll{padding:12px}
+  .navbtn{padding:0 9px;font-size:12.5px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== TOP BAR ===================== -->
+<div class="topbar">
+  <button class="tbtn" id="btnToggleLeft" title="Toggle file explorer">&#9776;</button>
+  <div class="logo">Py<span class="accent">Phase</span>Viz</div>
+  <button class="tbtn bordered" id="btnNewFile" title="New file">&#65291; New</button>
+  <button class="tbtn bordered" id="btnOpenFile" title="Open a .py file from disk">Open</button>
+  <input type="file" id="fileInput" accept=".py,.txt" hidden>
+  <button class="tbtn bordered" id="btnSaveFile" title="Download this file (Ctrl+S)">Save</button>
+  <div class="spacer"></div>
+  <button class="tbtn bordered" id="btnFormat" title="Format code (Ctrl+Shift+F)">Format</button>
+  <button class="tbtn bordered" id="btnCopyCode" title="Copy code to clipboard">Copy</button>
+  <button class="tbtn bordered" id="btnCompile" title="Compile without running">&#9874; Compile</button>
+  <button class="tbtn run" id="btnRun" title="Compile and run (Ctrl+Enter)">&#9654; Run</button>
+  <button class="tbtn bordered" id="btnTheme" title="Toggle dark / light theme">&#9789;</button>
+  <button class="tbtn" id="btnToggleAI" title="Toggle AI assistant"><span class="ai-dot" id="aiDotTop"></span> AI Assistant</button>
+</div>
+
+<nav class="mainnav" id="mainNav" aria-label="Workspace">
+  <button class="navbtn active" data-view="ide">Compiler IDE</button>
+  <button class="navbtn" data-view="professor">AI Professor</button>
+  <button class="navbtn" data-view="detective">Error Detective<span class="badge warn" id="detectiveBadge" style="display:none">0</span></button>
+  <button class="navbtn" data-view="grammar">Grammar Explorer</button>
+  <button class="navbtn" data-view="reports">Compilation Reports</button>
+</nav>
+
+<div class="main" id="view-ide">
+  <!-- ===================== LEFT SIDEBAR ===================== -->
+  <div class="left" id="leftSidebar">
+    <div class="side-section">
+      <h3>Open Files</h3>
+      <div id="filesList"></div>
+      <button class="side-item" id="btnNewFile2">&#65291; New file</button>
+    </div>
+    <div class="side-section">
+      <h3>Example Programs</h3>
+      <div id="examplesList"><div class="muted" style="font-size:12.5px">Loading examples&hellip;</div></div>
+    </div>
+    <div class="side-section">
+      <h3>Compilation History</h3>
+      <div id="historyList"><div class="muted" style="font-size:12.5px">No compilations yet this browser session.</div></div>
+      <button class="side-item" id="btnClearHistory" style="color:var(--muted)">Clear history</button>
+    </div>
+    <div class="side-section">
+      <h3>Settings</h3>
+      <div class="setting-row"><label for="themeSelect">Theme</label>
+        <select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+      <div class="setting-row"><label for="fontSizeInput">Font size</label>
+        <input type="number" id="fontSizeInput" min="10" max="22" value="14" style="width:64px"></div>
+      <div class="setting-row"><label for="wrapChk">Word wrap</label>
+        <input type="checkbox" id="wrapChk"></div>
+      <div class="setting-row"><label for="learnChk">Educational (Learn) mode</label>
+        <input type="checkbox" id="learnChk" checked></div>
+      <div class="setting-row" style="align-items:flex-start;flex-direction:column;gap:5px">
+        <label for="stdinInput">Program input for <code>input()</code> — one value per line</label>
+        <textarea class="inp" id="stdinInput" rows="3" placeholder="41"></textarea>
+      </div>
+      <div class="note">Supported subset: arithmetic, strings, if/while/for-range, break/continue, builtins (abs, min, max, int, float, str, len, input). No functions/classes/imports/lists.</div>
+    </div>
+  </div>
+
+  <!-- ===================== CENTER ===================== -->
+  <div class="center">
+    <div class="editor-tabs" id="editorTabs"></div>
+    <div class="editor-toolbar">
+      <button class="tbtn primary" id="btnRun2">&#9654; Run</button>
+      <button class="tbtn bordered" id="btnCompile2">&#9874; Compile only</button>
+      <button class="tbtn" id="btnDownload2" title="Download file">Download .py</button>
+      <div style="flex:1"></div>
+      <span class="muted" id="editorHint" style="font-size:12px">Ctrl+Enter run &middot; Ctrl+S save &middot; Ctrl+Shift+F format</span>
+    </div>
+    <div class="editor-wrap">
+      <div id="monacoContainer"></div>
+      <textarea id="fallbackEditor" spellcheck="false" aria-label="Code editor"></textarea>
+    </div>
+
+    <!-- bottom panel -->
+    <div class="bottom">
+      <div class="bottom-tabs" id="bottomTabs">
+        <button class="btab active" data-tab="output">Terminal / Output</button>
+        <button class="btab" data-tab="problems">Problems<span class="badge warn" id="problemBadge" style="display:none">0</span></button>
+        <button class="btab" data-tab="tokens">Tokens</button>
+        <button class="btab" data-tab="ast">Parse Tree / AST</button>
+        <button class="btab" data-tab="symbols">Symbol Table</button>
+        <button class="btab" data-tab="ir">Intermediate Code</button>
+        <button class="btab" data-tab="target">Target Code</button>
+        <button class="btab" data-tab="learn" id="learnTabBtn">Learn</button>
+      </div>
+
+      <div class="bpanel show" id="panel-output">
+        <h4>Program Output</h4>
+        <pre class="out" id="outputPre">(no output yet — press Run)</pre>
+        <h4 style="margin-top:12px">Final Variable Values</h4>
+        <div id="memoryDiv" class="muted" style="font-size:13px">—</div>
+      </div>
+
+      <div class="bpanel" id="panel-problems">
+        <div id="problemsList"><div class="muted">No diagnostics. Compile your code to see errors and warnings here.</div></div>
+      </div>
+
+      <div class="bpanel" id="panel-tokens">
+        <div id="tokensDiv" class="muted">Compile to see the token stream from Phase 1 (Lexical Analysis).</div>
+      </div>
+
+      <div class="bpanel" id="panel-ast">
+        <div class="split2">
+          <div><h4>Abstract Syntax Tree (Phase 2)</h4><div id="astTree" class="muted">Compile to see the parse tree.</div></div>
+          <div><h4>AST as Text</h4><pre class="out" id="astText">—</pre></div>
+        </div>
+      </div>
+
+      <div class="bpanel" id="panel-symbols">
+        <div id="symbolsDiv" class="muted">Compile to see the symbol table from Phase 3 (Semantic Analysis).</div>
+      </div>
+
+      <div class="bpanel" id="panel-ir">
+        <div id="optStats" style="margin-bottom:8px"></div>
+        <div class="split2">
+          <div><h4>Original TAC (Phase 4)</h4><ol class="codelist" id="tacOriginal"></ol></div>
+          <div><h4>Optimized TAC (Phase 5)</h4><ol class="codelist" id="tacOptimized"></ol></div>
+        </div>
+      </div>
+
+      <div class="bpanel" id="panel-target">
+        <div class="note">Phase 6 target code. Click a line to highlight the optimized TAC instruction it was generated from.</div>
+        <ol class="codelist" id="targetList"></ol>
+      </div>
+
+      <div class="bpanel" id="panel-learn">
+        <div class="step-row">
+          <button class="learn-btn" id="btnPrevPhase">&#8592; Previous phase</button>
+          <button class="learn-btn" id="btnNextPhase">Next phase &#8594;</button>
+          <button class="learn-btn" id="btnAskPhase" title="Ask the AI assistant to explain this phase">&#10024; Ask AI about this phase</button>
+          <span class="muted" id="learnStepLabel" style="font-size:12.5px"></span>
+        </div>
+        <div class="learn-nav" id="learnNav"></div>
+        <div class="learn-content" id="learnContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== AI SIDEBAR ===================== -->
+  <div class="ai-panel" id="aiPanel">
+    <div class="ai-head">
+      <h3>&#10024; AI Coding Assistant
+        <span style="flex:1"></span>
+        <button class="tbtn" id="btnCloseAI" title="Close AI panel">&#10005;</button>
+      </h3>
+      <div class="ai-status warn" id="aiStatus">Checking Gemini configuration&hellip;</div>
+    </div>
+    <div class="ai-quick" id="aiQuick">
+      <button class="qchip" data-ai-action="explain_selection">Explain selection</button>
+      <button class="qchip" data-ai-action="debug">Debug code</button>
+      <button class="qchip" data-ai-action="fix">Fix errors</button>
+      <button class="qchip" data-ai-action="optimize">Optimize code</button>
+      <button class="qchip" data-ai-action="explain_error">Explain compiler errors</button>
+      <button class="qchip" data-ai-action="generate_prime">Generate: prime checker</button>
+    </div>
+    <div class="ai-messages" id="aiMessages">
+      <div class="msg assistant">
+        <div class="src">PyPhaseViz Assistant</div>
+        Ask me to write, explain, debug or optimize a program in the supported
+        PyPhaseViz Python subset — or ask about compiler construction.
+        Select code in the editor and use <b>Explain selection</b>, or attach it below.
+      </div>
+    </div>
+    <div class="attach-chip" id="attachChip">
+      <span>&#128206;</span><code id="attachText"></code>
+      <button id="btnClearAttach" title="Remove attachment">&#10005;</button>
+    </div>
+    <div class="ai-input-row">
+      <textarea id="aiInput" placeholder="e.g. Create a Python program that checks whether a number is prime&hellip; (Enter to send, Shift+Enter for new line)"></textarea>
+      <div class="ai-send-row">
+        <button class="tbtn bordered" id="btnAttachSelection">Attach selection</button>
+        <div class="spacer"></div>
+        <button class="tbtn primary" id="btnSendAI">Send &#8594;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== AI PROFESSOR VIEW ===================== -->
+<div class="view" id="view-professor">
+  <div class="view-scroll">
+    <h2 class="view-title">AI Compiler Professor</h2>
+    <p class="view-sub">Ask about any compiler concept. Answers use the <b>actual output of your
+      last compilation</b> (tokens, AST, symbol table, TAC, target code) when context is attached —
+      the professor explains your compiler’s real artifacts instead of inventing them.</p>
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <h3>Teaching mode</h3>
+          <div class="seg" id="profModeSeg">
+            <button data-prof-mode="beginner">Beginner</button>
+            <button data-prof-mode="university" class="active">University</button>
+            <button data-prof-mode="expert">Expert</button>
+          </div>
+          <p class="note" id="profModeNote" style="margin-top:9px">Precise terminology, tied to what this pipeline actually does.</p>
+          <div class="kv" style="margin-top:10px">
+            <label style="color:var(--muted)"><input type="checkbox" id="profUseContext" checked>
+              Attach actual compiler output to questions</label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Suggested questions</h3>
+          <button class="suggest-q" data-prof-q="Explain lexical analysis using my current program. Which tokens did the lexer produce and why?" data-prof-ctx="tokens">Explain lexical analysis from my tokens<small>Attaches your real token stream</small></button>
+          <button class="suggest-q" data-prof-q="Why did my compiler generate this TAC? Explain each temporary and jump in my actual three-address code." data-prof-ctx="tac">Why did my compiler generate this TAC?<small>Attaches your real Phase 4/5 TAC</small></button>
+          <button class="suggest-q" data-prof-q="Explain the symbol table of my current program: each variable, its inferred type, and how semantic analysis decided it." data-prof-ctx="symbols">Explain my symbol table<small>Attaches your real Phase 3 symbols</small></button>
+          <button class="suggest-q" data-prof-q="How does the optimizer preserve program behavior while removing instructions? Refer to my original vs optimized TAC." data-prof-ctx="tac">How does optimization stay safe?<small>Attaches original + optimized TAC</small></button>
+          <button class="suggest-q" data-prof-q="Walk me through the complete compilation pipeline using my current program, phase by phase, with my actual outputs." data-prof-ctx="all">Walk through my whole pipeline<small>Attaches tokens, AST, symbols, TAC and target code</small></button>
+          <button class="suggest-q" data-prof-q="Explain FIRST and FOLLOW sets for this grammar, and why the parser does not need a predictive table." data-prof-ctx="">FIRST/FOLLOW &amp; parsing strategy</button>
+        </div>
+      </div>
+      <div class="card prof-chat">
+        <h3>Professor chat <span class="muted" id="profStatus" style="font-weight:400"></span></h3>
+        <div class="prof-messages" id="profMessages">
+          <div class="msg assistant">
+            <div class="src">AI Compiler Professor</div>
+            Pick a teaching mode, then ask anything about compiler construction.
+            Try a suggested question on the left — with context attached I’ll explain
+            <b>your program’s</b> actual tokens, TAC and target code.
+          </div>
+        </div>
+        <div class="ai-input-row" style="border-top:none;padding:8px 0 0">
+          <textarea id="profInput" placeholder="e.g. Why is multiplication evaluated before addition in my expression? (Enter to send)"></textarea>
+          <div class="ai-send-row">
+            <span class="muted" style="font-size:11.5px">Mode and context apply to every question.</span>
+            <div class="spacer"></div>
+            <button class="tbtn primary" id="btnSendProf">Ask Professor</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ERROR DETECTIVE VIEW ===================== -->
+<div class="view" id="view-detective">
+  <div class="view-scroll">
+    <h2 class="view-title">Visual Error Detective</h2>
+    <p class="view-sub">Every diagnostic from the real compiler, categorized and explained.
+      Select an error to see its source location, then explain it, analyze it with the Professor,
+      or preview an AI fix. Fixes are <b>never applied silently</b> — and you can undo an applied fix.</p>
+    <div class="grid2-wide">
+      <div class="card">
+        <h3>Diagnostics <span class="muted" id="detectiveCount" style="font-weight:400"></span></h3>
+        <div id="detectiveList"><div class="muted" style="font-size:13px">No diagnostics yet. Compile a program with errors (try the “Error Demo” example) and they will appear here, categorized by type.</div></div>
+      </div>
+      <div class="card" id="detectiveDetail">
+        <div class="muted" style="font-size:13px">Select a diagnostic to inspect it here.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== GRAMMAR EXPLORER VIEW ===================== -->
+<div class="view" id="view-grammar">
+  <div class="view-scroll">
+    <h2 class="view-title">Grammar Explorer</h2>
+    <p class="view-sub">The actual grammar of this compiler (Phase 2), with FIRST/FOLLOW sets
+      computed by fixed-point algorithms from the structured productions — nothing is hardcoded.
+      The parser is hand-written recursive descent, so there is deliberately no predictive table.</p>
+    <div class="card">
+      <h3>Parsing strategy</h3>
+      <p class="note" id="grammarStrategy" style="font-size:13px;line-height:1.6">Loading grammar…</p>
+      <h4>Operator precedence (tightest last binding wins)</h4>
+      <div id="grammarPrecedence"></div>
+    </div>
+    <div class="grid2-wide">
+      <div class="card">
+        <h3>Context-free grammar</h3>
+        <div id="grammarRules"></div>
+        <div id="grammarRuleDetail" class="note" style="margin-top:10px;font-size:12.5px;line-height:1.6">Select a production to see its non-terminals and terminals.</div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>FIRST &amp; FOLLOW sets (computed)</h3>
+          <div id="grammarFirstFollow"></div>
+          <p class="note" id="grammarNullable"></p>
+        </div>
+        <div class="card">
+          <h3>Expression explorer</h3>
+          <p class="note">Parsed by the real Phase-2 parser. The leftmost derivation shows why
+            <code>*</code> binds tighter than <code>+</code>: multiplication is expanded inside a
+            <code>term</code>, which <code>additive</code> consumes as a unit.</p>
+          <div class="btn-row">
+            <input id="exprInput" type="text" value="a + b * c" spellcheck="false"
+              style="flex:1;min-width:180px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-family:'JetBrains Mono',Consolas,monospace;font-size:13px">
+            <button class="tbtn primary" id="btnExploreExpr">Explore expression</button>
+          </div>
+          <div id="exprError" style="color:var(--red);font-size:12.5px;margin-top:8px"></div>
+          <div id="exprWhy"></div>
+          <div class="split2" style="margin-top:10px">
+            <div>
+              <h4>Leftmost derivation</h4>
+              <div class="btn-row" style="margin-bottom:8px">
+                <button class="learn-btn" id="btnDerivPrev">&#8592; Step back</button>
+                <button class="learn-btn" id="btnDerivNext">Step forward &#8594;</button>
+                <span class="muted" id="derivStepLabel" style="font-size:12px"></span>
+              </div>
+              <div id="derivList"></div>
+            </div>
+            <div>
+              <h4>Expression parse tree (click a node to expand/collapse)</h4>
+              <div id="grammarAst"><span class="muted">Run an exploration to see the tree.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== REPORTS VIEW ===================== -->
+<div class="view" id="view-reports">
+  <div class="view-scroll">
+    <h2 class="view-title">Compilation Reports</h2>
+    <p class="view-sub">Generate a professional PDF report from the <b>actual results of compiling
+      your current editor code</b> — source listing, token table, AST, symbol table, TAC,
+      optimization statistics, target code, execution output, diagnostics and performance data.</p>
+    <div class="stat-grid" id="reportStats"></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Report sections</h3>
+        <div id="reportChecklist"></div>
+      </div>
+      <div class="card">
+        <h3>Generate PDF</h3>
+        <p class="note" style="font-size:13px;line-height:1.6">The report is compiled fresh from the
+          code currently in the editor (using the sidebar’s program input), then rendered as a
+          formatted PDF with headers, page numbers and tables. Long listings are truncated with a
+          note; totals always reflect the real compilation.</p>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="tbtn primary" id="btnGenReport">Generate Compilation Report</button>
+        </div>
+        <div class="progress-txt" id="reportProgress"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== STATUS BAR ===================== -->
+<div class="statusbar">
+  <span id="statusPhase" aria-live="polite">Ready</span>
+  <span id="statusProblems"></span>
+  <div class="spacer"></div>
+  <span id="statusAI">AI: checking&hellip;</span>
+  <span id="statusCursor">Ln 1, Col 1</span>
+  <span>Python subset &middot; UTF-8</span>
+</div>
+
+<button class="fab" id="fabAI" title="Open AI coding assistant">&#10024;</button>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+<script>
+(function(){
+'use strict';
+/* ================= utilities ================= */
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+var toastTimer=null;
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove('show');},2800); }
+function storeGet(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){return d;} }
+function storeSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+
+/* ================= files / tabs ================= */
+var DEFAULT_CODE = [
+  '# Welcome to PyPhaseViz - a six-phase Python-subset compiler',
+  '# Try Run (Ctrl+Enter), then explore Tokens / AST / TAC / Target below.',
+  'x = 5',
+  'y = x + 10',
+  'z = x * y + 2',
+  'print(z)',
+  '',
+  'if z > 50:',
+  '    print("z is big")',
+  'else:',
+  '    print("z is small")',
+  ''
+].join('\n');
+
+var files = [{id:1, name:'main.py', content:DEFAULT_CODE, dirty:false}];
+var activeId = 1;
+var nextFileId = 2;
+var lastResult = null;
+var lastDiagnostics = [];
+var learnPhase = 1;
+
+function activeFile(){ for(var i=0;i<files.length;i++) if(files[i].id===activeId) return files[i]; return files[0]; }
+
+function renderEditorTabs(){
+  var bar=$('editorTabs'); bar.innerHTML='';
+  files.forEach(function(f){
+    var tab=document.createElement('span');
+    tab.className='etab'+(f.id===activeId?' active':'');
+    tab.innerHTML='<span>'+esc(f.name)+'</span>'+(f.dirty?'<span class="dirty-dot" style="margin-left:0"></span>':'')+
+      '<button class="close" data-close="'+f.id+'" title="Close">&times;</button>';
+    tab.addEventListener('click',function(e){
+      if(e.target.getAttribute('data-close')){ closeFile(f.id); }
+      else switchFile(f.id);
+    });
+    bar.appendChild(tab);
+  });
+  var add=document.createElement('button');
+  add.className='etab-add'; add.innerHTML='+'; add.title='New file';
+  add.addEventListener('click',function(){ newFile(); });
+  bar.appendChild(add);
+  renderFilesList();
+}
+function renderFilesList(){
+  var list=$('filesList'); list.innerHTML='';
+  files.forEach(function(f){
+    var b=document.createElement('button');
+    b.className='side-item'+(f.id===activeId?' active':'');
+    b.innerHTML='<span>&#128196;</span><span>'+esc(f.name)+'</span>'+(f.dirty?'<span class="dirty-dot"></span>':'');
+    b.addEventListener('click',function(){ switchFile(f.id); });
+    list.appendChild(b);
+  });
+}
+function saveCurrent(){
+  var cur=activeFile(); if(cur) cur.content=getCode();
+}
+function switchFile(id){
+  saveCurrent();
+  activeId=id;
+  setCode(activeFile().content,{focus:false});
+  renderEditorTabs();
+  clearMarkers();
+}
+function closeFile(id){
+  if(files.length<=1){ toast('Keep at least one file open.'); return; }
+  var idx=-1; files.forEach(function(f,i){ if(f.id===id) idx=i; });
+  files.splice(idx,1);
+  if(activeId===id){
+    activeId=files[Math.max(0,idx-1)].id;
+    setCode(activeFile().content,{focus:false});
+  }
+  renderEditorTabs();
+}
+function newFile(name,content){
+  saveCurrent();
+  var base = name || ('untitled'+nextFileId+'.py');
+  var finalName=base, n=1;
+  var names=files.map(function(f){return f.name;});
+  while(names.indexOf(finalName)>=0){ n++; finalName=base.replace(/\.py$/,'')+'_'+n+'.py'; }
+  var f={id:nextFileId++, name:finalName, content:(content!=null?content:''), dirty:false};
+  files.push(f);
+  activeId=f.id;
+  setCode(f.content,{focus:true});
+  renderEditorTabs();
+  return f;
+}
+function markDirty(){
+  var cur=activeFile();
+  if(cur && !cur.dirty){ cur.dirty=true; renderEditorTabs(); }
+  else if(cur){ cur.content=getCode(); }
+}
+
+/* ================= editor (Monaco + fallback) ================= */
+var monacoRef=null, editor=null, useMonaco=false, suppressChange=false;
+var fallback=$('fallbackEditor');
+var settings={
+  theme: storeGet('pyphaseviz_theme','dark'),
+  fontSize: storeGet('pyphaseviz_font',14),
+  wrap: storeGet('pyphaseviz_wrap',false),
+  learn: storeGet('pyphaseviz_learn',true)
+};
+function getCode(){ return useMonaco && editor ? editor.getValue() : fallback.value; }
+function setCode(value,opts){
+  opts=opts||{};
+  if(useMonaco && editor){ suppressChange=true; editor.setValue(value||''); suppressChange=false; if(opts.focus) editor.focus(); }
+  else { fallback.value=value||''; if(opts.focus) fallback.focus(); }
+  updateCursor();
+}
+function getSelectionText(){
+  if(useMonaco && editor){
+    var sel=editor.getSelection();
+    if(sel && !sel.isEmpty()) return editor.getModel().getValueInRange(sel);
+    return '';
+  }
+  var s=fallback.selectionStart, e=fallback.selectionEnd;
+  return (s!==e) ? fallback.value.slice(s,e) : '';
+}
+function getSelectionRangeInfo(){
+  if(useMonaco && editor){
+    var sel=editor.getSelection();
+    if(sel && !sel.isEmpty()) return {start:sel.getStartPosition(), end:sel.getEndPosition()};
+  }
+  return null;
+}
+function insertIntoEditor(text,replaceAll){
+  if(replaceAll){
+    if(!window.confirm('Replace ALL current editor code with this code?')) return false;
+  }
+  if(useMonaco && editor){
+    if(replaceAll){ editor.setValue(text); }
+    else{
+      var sel=editor.getSelection();
+      editor.executeEdits('ai-assistant',[{range:sel||editor.getNowhereRange(), text:text, forceMoveMarkers:true}]);
+    }
+    editor.focus();
+  } else {
+    if(replaceAll){ fallback.value=text; }
+    else{
+      var s=fallback.selectionStart, e=fallback.selectionEnd;
+      fallback.value=fallback.value.slice(0,s)+text+fallback.value.slice(e);
+      fallback.selectionStart=fallback.selectionEnd=s+text.length;
+    }
+    fallback.focus();
+  }
+  markDirty(); clearMarkers();
+  toast(replaceAll?'Editor code replaced.':'Code inserted into editor.');
+  return true;
+}
+function goToLine(line,col){
+  line=Math.max(1,line||1); col=Math.max(1,col||1);
+  if(useMonaco && editor){
+    editor.setPosition({lineNumber:line,column:col});
+    editor.revealLineInCenter(line); editor.focus();
+  } else {
+    var lines=fallback.value.split('\n'), pos=0, i;
+    for(i=0;i<line-1 && i<lines.length;i++) pos+=lines[i].length+1;
+    fallback.selectionStart=fallback.selectionEnd=pos+(col-1);
+    fallback.focus();
+  }
+  updateCursor();
+}
+function updateCursor(){
+  var line=1,col=1;
+  if(useMonaco && editor){
+    var p=editor.getPosition(); if(p){ line=p.lineNumber; col=p.column; }
+  } else {
+    var upto=fallback.value.slice(0,fallback.selectionStart||0);
+    var parts=upto.split('\n'); line=parts.length; col=parts[parts.length-1].length+1;
+  }
+  $('statusCursor').textContent='Ln '+line+', Col '+col;
+}
+function clearMarkers(){
+  if(useMonaco && editor && monacoRef){
+    monacoRef.editor.setModelMarkers(editor.getModel(),'pyphaseviz',[]);
+  }
+}
+function setMarkers(diags){
+  clearMarkers();
+  if(!(useMonaco && editor && monacoRef)) return;
+  var markers=[];
+  diags.filter(function(d){return d.level==='error' && d.line;}).forEach(function(d){
+    markers.push({
+      severity: monacoRef.MarkerSeverity.Error,
+      message: d.message,
+      startLineNumber: d.line,
+      startColumn: Math.max(1,d.column||1),
+      endLineNumber: d.line,
+      endColumn: Math.max(2,(d.column||1)+1)
+    });
+  });
+  monacoRef.editor.setModelMarkers(editor.getModel(),'pyphaseviz',markers);
+}
+fallback.addEventListener('input',function(){ markDirty(); clearMarkers(); updateCursor(); });
+fallback.addEventListener('keyup',updateCursor);
+fallback.addEventListener('click',updateCursor);
+fallback.addEventListener('keydown',function(e){
+  if(e.key==='Tab'){ e.preventDefault();
+    var s=fallback.selectionStart;
+    fallback.value=fallback.value.slice(0,s)+'    '+fallback.value.slice(fallback.selectionEnd);
+    fallback.selectionStart=fallback.selectionEnd=s+4; markDirty(); }
+});
+
+function applySettingsToEditor(){
+  if(useMonaco && editor){
+    editor.updateOptions({fontSize:settings.fontSize, wordWrap:settings.wrap?'on':'off'});
+  }
+  fallback.style.fontSize=settings.fontSize+'px';
+}
+function registerAutocomplete(){
+  if(!monacoRef||!editor) return;
+  var words=['if','elif','else','while','for','in','range','break','continue','pass',
+    'and','or','not','True','False','print','abs','min','max','int','float','str','len','input'];
+  monacoRef.languages.registerCompletionItemProvider('python',{
+    provideCompletionItems:function(model,position){
+      var word=model.getWordUntilPosition(position);
+      var range={startLineNumber:position.lineNumber,endLineNumber:position.lineNumber,
+        startColumn:word.startColumn,endColumn:word.endColumn};
+      var suggestions=words.map(function(w){
+        return {label:w, kind:monacoRef.languages.CompletionItemKind.Keyword, insertText:w, range:range};
+      });
+      var snippets=[
+        {label:'print statement', text:'print(${1:value})'},
+        {label:'if block', text:'if ${1:condition}:\n    ${2:pass}'},
+        {label:'while loop', text:'while ${1:condition}:\n    ${2:pass}'},
+        {label:'for range loop', text:'for ${1:i} in range(${2:10}):\n    ${3:print($1)}'}
+      ];
+      snippets.forEach(function(sn){
+        suggestions.push({label:sn.label, kind:monacoRef.languages.CompletionItemKind.Snippet,
+          insertText:sn.text, insertTextRules:monacoRef.languages.CompletionItemInsertTextRule.InsertAsSnippet, range:range});
+      });
+      return {suggestions:suggestions};
+    }
+  });
+}
+function initFallbackEditor(){
+  useMonaco=false;
+  fallback.style.display='block';
+  $('monacoContainer').style.display='none';
+  fallback.value=activeFile().content;
+}
+function initMonaco(){
+  try{
+    monacoRef=window.monaco;
+    editor=monacoRef.editor.create($('monacoContainer'),{
+      value:activeFile().content,
+      language:'python',
+      theme:settings.theme==='light'?'vs':'vs-dark',
+      fontSize:settings.fontSize,
+      fontFamily:'JetBrains Mono, Consolas, monospace',
+      minimap:{enabled:true},
+      automaticLayout:true,
+      wordWrap:settings.wrap?'on':'off',
+      tabSize:4, insertSpaces:true,
+      scrollBeyondLastLine:false,
+      padding:{top:10}
+    });
+    useMonaco=true;
+    fallback.style.display='none';
+    $('monacoContainer').style.display='block';
+    editor.onDidChangeModelContent(function(){ if(!suppressChange){ markDirty(); clearMarkers(); } });
+    editor.onDidChangeCursorPosition(updateCursor);
+    editor.addCommand(monacoRef.KeyMod.CtrlCmd|monacoRef.KeyCode.KeyS,function(){ saveFile(); });
+    editor.addCommand(monacoRef.KeyMod.CtrlCmd|monacoRef.KeyCode.Enter,function(){ compileCode(true); });
+    registerAutocomplete();
+    applySettingsToEditor();
+    updateCursor();
+  }catch(err){ initFallbackEditor(); }
+}
+window.addEventListener('load',function(){
+  fallback.value=DEFAULT_CODE;
+  var started=false;
+  function tryStart(){
+    if(started) return; started=true;
+    if(window.require && window.monaco!==undefined){ /* require ready below */ }
+  }
+  tryStart();
+  if(window.require && window.monaco && window.monaco.editor){ initMonaco(); }
+  else if(window.require){
+    window.require.config({paths:{vs:'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs'}});
+    window.require(['vs/editor/editor.main'],function(){ initMonaco(); },function(){ initFallbackEditor(); });
+    setTimeout(function(){ if(!useMonaco && !editor) initFallbackEditor(); },7000);
+  } else { initFallbackEditor(); }
+  renderEditorTabs();
+});
+
+/* ================= formatting / file actions ================= */
+function formatPython(code){
+  var lines=String(code).split('\n'), out=[], stack=[0];
+  lines.forEach(function(raw){
+    var trimmed=raw.trim();
+    if(!trimmed){ out.push(''); return; }
+    var orig=raw.length-raw.replace(/^\s+/,'').length;
+    orig=raw.slice(0,raw.length-raw.trimStart().length).replace(/\t/g,'    ').length;
+    while(stack.length>1 && stack[stack.length-1]>orig) stack.pop();
+    if(orig>stack[stack.length-1]) stack.push(orig);
+    var level=stack.indexOf(orig);
+    if(level<0) level=stack.length-1;
+    out.push('    '.repeat(level)+trimmed);
+  });
+  while(out.length && out[out.length-1]==='') out.pop();
+  return out.join('\n')+'\n';
+}
+function formatCode(){
+  var formatted=formatPython(getCode());
+  setCode(formatted,{focus:true});
+  markDirty(); toast('Code formatted.');
+}
+function downloadCode(){
+  var f=activeFile();
+  var blob=new Blob([getCode()],{type:'text/x-python'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=f.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},400);
+}
+function saveFile(){ downloadCode(); toast('Downloaded '+activeFile().name); }
+function copyCode(){
+  var code=getCode();
+  function done(){ toast('Code copied to clipboard.'); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done,function(){ fallbackCopy(code); done(); });
+  } else { fallbackCopy(code); done(); }
+}
+function fallbackCopy(text){
+  var ta=document.createElement('textarea');
+  ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{document.execCommand('copy');}catch(e){}
+  ta.remove();
+}
+function newBlankFile(){ newFile(); toast('New file created.'); }
+
+/* ================= compile & render ================= */
+function switchBottomTab(name){
+  document.querySelectorAll('#bottomTabs .btab').forEach(function(b){
+    b.classList.toggle('active',b.getAttribute('data-tab')===name);
+  });
+  document.querySelectorAll('.bpanel').forEach(function(p){
+    p.classList.toggle('show',p.id==='panel-'+name);
+  });
+}
+document.querySelectorAll('#bottomTabs .btab').forEach(function(b){
+  b.addEventListener('click',function(){ switchBottomTab(b.getAttribute('data-tab')); });
+});
+
+function renderOutput(result){
+  var pre=$('outputPre');
+  if(result.output){ pre.textContent=result.output; }
+  else if(result.success){ pre.textContent='(program ran successfully but produced no output)'; }
+  else { pre.textContent='(program did not run - see Problems)'; }
+  var mem=result.memory||{};
+  var keys=Object.keys(mem);
+  if(keys.length){
+    var html='<table><tr><th>Variable</th><th>Value</th></tr>';
+    keys.sort().forEach(function(k){
+      var v=mem[k];
+      html+='<tr><td class="mono">'+esc(k)+'</td><td class="mono">'+esc(typeof v==='string'?v:JSON.stringify(v))+'</td></tr>';
+    });
+    html+='</table>';
+    $('memoryDiv').innerHTML=html;
+  } else { $('memoryDiv').textContent='—'; }
+}
+function renderProblems(result){
+  lastDiagnostics=result.diagnostics||[];
+  var list=$('problemsList'); list.innerHTML='';
+  var errors=lastDiagnostics.filter(function(d){return d.level==='error';});
+  var warns=lastDiagnostics.filter(function(d){return d.level==='warning';});
+  var badge=$('problemBadge');
+  var total=errors.length+warns.length;
+  if(total){ badge.style.display=''; badge.textContent=total;
+    badge.className='badge '+(errors.length?'':'warn'); }
+  else badge.style.display='none';
+  $('statusProblems').textContent = errors.length? (errors.length+' problem(s)') : (warns.length? (warns.length+' warning(s)') : '');
+  if(!lastDiagnostics.length){
+    list.innerHTML='<div class="muted">No problems found.</div>';
+  }
+  lastDiagnostics.forEach(function(d){
+    var row=document.createElement('div'); row.className='problem';
+    row.innerHTML='<span class="lvl '+esc(d.level)+'">'+(d.level==='error'?'ERROR':'WARN')+'</span>'+
+      '<span><b>'+esc(d.phase)+'</b> — '+esc(d.text||d.message)+'</span>';
+    if(d.line) row.addEventListener('click',function(){ goToLine(d.line,d.column||1); });
+    list.appendChild(row);
+  });
+  renderDetectiveList();
+  renderReports();
+  setMarkers(lastDiagnostics);
+}
+function renderTokens(result){
+  var div=$('tokensDiv'), toks=result.tokens||[];
+  if(!toks.length){ div.innerHTML='<span class="muted">No tokens (compilation stopped before/without lexical output).</span>'; return; }
+  var html='<table><tr><th>#</th><th>Token Type</th><th>Value</th><th>Line</th><th>Column</th></tr>';
+  toks.forEach(function(t){
+    html+='<tr><td class="mono">'+t.index+'</td><td class="mono tok-type">'+esc(t.type)+'</td>'+
+      '<td class="mono">'+esc(t.value)+'</td><td class="mono">'+t.line+'</td><td class="mono">'+t.column+'</td></tr>';
+  });
+  html+='</table>';
+  div.innerHTML=html;
+}
+function astLabel(node){
+  var t=node.type, detail='';
+  if(t==='AssignmentNode') detail='= '+node.name;
+  else if(t==='AugAssignNode') detail=node.name+' '+node.operator+'=';
+  else if(t==='VariableNode') detail=node.name;
+  else if(t==='NumberNode'||t==='FloatNode'||t==='StringNode'||t==='BoolNode') detail=String(node.value);
+  else if(t==='BinaryOpNode') detail=node.operator;
+  else if(t==='UnaryOpNode') detail=node.operator;
+  else if(t==='CallNode') detail=node.function+'()';
+  else if(t==='ForNode') detail=node.variable+' in range';
+  return {type:t.replace(/Node$/,''), detail:detail};
+}
+function astChildren(node){
+  /* returns list of [optionalBranchLabel, childNode] */
+  var out=[];
+  function push(label,child){ if(child) out.push([label,child]); }
+  function pushAll(label,arr){ (arr||[]).forEach(function(c){ push(label,c); }); }
+  switch(node.type){
+    case 'ProgramNode': pushAll(null,node.children); break;
+    case 'AssignmentNode': case 'AugAssignNode': push('value',node.value); break;
+    case 'PrintNode': pushAll('arg',node.arguments); break;
+    case 'BinaryOpNode': push('left',node.left); push('right',node.right); break;
+    case 'UnaryOpNode': push('operand',node.operand); break;
+    case 'CallNode': pushAll('arg',node.arguments); break;
+    case 'IfNode':
+      (node.branches||[]).forEach(function(br,i){
+        push(i===0?'if condition':'elif condition',br.condition);
+        pushAll(i===0?'if body':'elif body',br.body);
+      });
+      pushAll('else body',node.orelse); break;
+    case 'WhileNode': push('condition',node.condition); pushAll('body',node.body); break;
+    case 'ForNode': push('iterable',node.iterable); pushAll('body',node.body); break;
+  }
+  return out;
+}
+function renderAstNode(node,depth){
+  if(!node) return '';
+  var lab=astLabel(node);
+  var inner='';
+  astChildren(node).forEach(function(pair){
+    if(pair[0]) inner+='<div class="ast-branch">'+esc(pair[0])+'</div>';
+    inner+=renderAstNode(pair[1],depth+1);
+  });
+  var html='<div class="ast-node"><div class="ast-head"'+(node.line?' data-line="'+node.line+'"':'')+'><span class="ast-tgl">&#9662;</span><span class="ast-type">'+esc(lab.type)+'</span>'+
+    esc(lab.detail)+(node.line?' <span class="muted">(line '+node.line+')</span>':'')+'</div>'+
+    '<div class="ast-children">'+inner+'</div></div>';
+  return html;
+}
+function renderAst(result){
+  var tree=$('astTree');
+  if(result.ast){ tree.innerHTML=renderAstNode(result.ast,0); tree.classList.remove('muted'); }
+  else { tree.innerHTML='<span class="muted">No AST (compilation stopped before Phase 2).</span>'; }
+  $('astText').textContent=result.ast_text||'—';
+}
+function renderSymbols(result){
+  var div=$('symbolsDiv'), syms=result.symbols||[];
+  if(!syms.length){ div.innerHTML='<span class="muted">Symbol table is empty.</span>'; return; }
+  var html='<table><tr><th>Name</th><th>Type</th><th>Declared (line)</th><th>Kind</th><th>Assignments</th><th>Read?</th></tr>';
+  syms.forEach(function(s){
+    html+='<tr><td class="mono">'+esc(s.name)+'</td><td class="mono tok-type">'+esc(s.type)+'</td>'+
+      '<td class="mono">'+esc(s.line)+'</td><td>'+esc(s.kind)+'</td><td class="mono">'+esc(s.assignments)+'</td>'+
+      '<td>'+(s.used?'yes':'no')+'</td></tr>';
+  });
+  html+='</table>';
+  div.innerHTML=html;
+}
+function renderTacList(el,instructions){
+  el.innerHTML='';
+  if(!instructions || !instructions.length){
+    el.innerHTML='<li class="muted">—</li>'; return;
+  }
+  instructions.forEach(function(ins,i){
+    var li=document.createElement('li');
+    li.id=el.id+'-item-'+i;
+    li.innerHTML='<span class="idx">'+i+'</span><span>'+esc(ins.instruction)+'</span>';
+    el.appendChild(li);
+  });
+}
+function renderIR(result){
+  renderTacList($('tacOriginal'),result.tac);
+  renderTacList($('tacOptimized'),result.optimized_tac);
+  var opt=result.optimization, box=$('optStats');
+  if(!opt){ box.innerHTML='<span class="muted">Optimizer has not run (compilation stopped before Phase 5).</span>'; return; }
+  var s=opt.stats||{}, html='';
+  html+='<span class="chip">Original: <b>'+opt.original_count+'</b></span>';
+  html+='<span class="chip">Optimized: <b>'+opt.optimized_count+'</b></span>';
+  Object.keys(s).forEach(function(k){
+    if(s[k]) html+='<span class="chip">'+esc(k.replace(/_/g,' '))+': <b>'+s[k]+'</b></span>';
+  });
+  html+='<div>';
+  (opt.notes||[]).forEach(function(n){ html+='<div class="note">&#8226; '+esc(n)+'</div>'; });
+  html+='</div>';
+  box.innerHTML=html;
+}
+function renderTarget(result){
+  var list=$('targetList'); list.innerHTML='';
+  var lines=result.target_code||[];
+  if(!lines.length){ list.innerHTML='<li class="muted">No target code (compilation stopped before Phase 6).</li>'; return; }
+  lines.forEach(function(line){
+    var li=document.createElement('li');
+    var isCode = line.tac_index!==null && line.tac_index!==undefined;
+    if(isCode) li.className='clickable';
+    li.setAttribute('data-tac', isCode? String(line.tac_index):'');
+    var parts=String(line.text).split('   ; TAC ');
+    var main=parts[0], cmt=parts[1]?'TAC '+parts[1]:'';
+    li.innerHTML='<span>'+esc(main)+'</span>'+(cmt?'<span class="cmt">'+esc(cmt)+'</span>':'');
+    if(isCode){
+      li.addEventListener('click',function(){
+        document.querySelectorAll('#targetList li').forEach(function(x){x.classList.remove('hl');});
+        li.classList.add('hl');
+        var target=$('tacOptimized-item-'+line.tac_index);
+        if(target){
+          document.querySelectorAll('#tacOptimized li').forEach(function(x){x.classList.remove('hl');});
+          target.classList.add('hl');
+          target.scrollIntoView({block:'center',behavior:'smooth'});
+        }
+      });
+    }
+    list.appendChild(li);
+  });
+}
+
+/* ---- Learn / educational mode ---- */
+var PHASE_INFO=[
+ {title:'Phase 1 - Lexical Analysis',tab:'tokens',
+  body:'<p>The lexer scans raw characters and groups them into <b>tokens</b> - the vocabulary of the language. Whitespace is mostly ignored, comments (<code># ...</code>) are discarded, and indentation becomes <code>INDENT</code>/<code>DEDENT</code> tokens.</p><p>Each token records its type, its exact text, and its <b>line and column</b> so later phases can point at errors precisely. Keywords such as <code>if</code>, <code>while</code> and <code>print</code> get their own token types.</p><p><b>Try it:</b> an invalid character such as <code>@</code> is reported here, in Phase 1.</p>'},
+ {title:'Phase 2 - Syntax Analysis (Parsing)',tab:'ast',
+  body:'<p>The parser checks the token stream against the language grammar (a context-free grammar) and builds an <b>Abstract Syntax Tree</b>. Tree depth encodes precedence: in <code>2 + 3 * 4</code> the multiplication sits deeper, so it is grouped first.</p><p>Missing colons, bad indentation and unexpected tokens are reported here with line numbers.</p><p><b>Try it:</b> delete a colon after an <code>if</code> and re-run.</p>'},
+ {title:'Phase 3 - Semantic Analysis',tab:'symbols',
+  body:'<p>Syntax says the code is well-formed; semantics checks that it <b>makes sense</b>. The analyzer walks the AST maintaining a <b>symbol table</b>: every variable, its inferred type, where it was declared and how often it is assigned/read.</p><ul><li>Using a variable before assigning it is an error.</li><li>Assigning a string to an <code>int</code> variable is a type mismatch (<code>int</code> promotes to <code>float</code>).</li><li><code>break</code>/<code>continue</code> must be inside a loop.</li></ul>'},
+ {title:'Phase 4 - Intermediate Code Generation',tab:'ir',
+  body:'<p>The AST is lowered to <b>Three-Address Code</b> (TAC): flat instructions with at most one operation each, using temporaries <code>t0, t1, ...</code> and labels <code>L0, L1, ...</code> for jumps.</p><p>Control flow becomes explicit: <code>if_false t1 goto L2</code> is how an <code>if</code> statement is represented, loops are label + jump patterns, and <code>and</code>/<code>or</code> short-circuit through labels.</p>'},
+ {title:'Phase 5 - Code Optimization',tab:'ir',
+  body:'<p>The optimizer rewrites TAC without changing meaning: <b>constant folding</b> (<code>2 + 3 * 4</code> becomes <code>14</code>), <b>constant/copy propagation</b>, <b>common subexpression elimination</b> (computing <code>x + x</code> twice becomes one computation) and <b>dead-code elimination</b> (instructions whose temporary is never used, plus unreachable blocks).</p><p>Compare the two TAC listings side by side and read the statistics above them.</p>'},
+ {title:'Phase 6 - Code Generation & Execution',tab:'target',
+  body:'<p>Optimized TAC is translated to <b>assembly-like target code</b> for a simple accumulator machine: <code>LOAD</code>, <code>ADD</code>, <code>STORE</code>, <code>TEST</code>, jumps and <code>OUT</code>. Every line notes the TAC instruction it came from - click a line to highlight it.</p><p>The target code is then executed by a small virtual machine, producing the real program output shown in the Terminal tab.</p>'}
+];
+function renderLearnNav(){
+  var nav=$('learnNav'); nav.innerHTML='';
+  var failed = lastResult ? lastResult.failed_phase : null;
+  PHASE_INFO.forEach(function(info,i){
+    var b=document.createElement('button');
+    b.className='learn-btn'+(learnPhase===i+1?' active':'')+(failed===i+1?' failed':'');
+    b.textContent=(i+1)+'. '+info.title.replace(/^Phase \d - /,'');
+    b.addEventListener('click',function(){ selectLearnPhase(i+1,true); });
+    nav.appendChild(b);
+  });
+  $('learnStepLabel').textContent='Phase '+learnPhase+' of 6'+(settings.learn?' - educational mode on':'');
+}
+function learnSummaryFor(phase){
+  if(!lastResult) return '';
+  var r=lastResult, s='';
+  if(phase===1 && r.tokens) s='<p><b>This run:</b> '+r.tokens.length+' tokens generated'+(r.failed_phase===1?' - lexical errors stopped compilation here.':'')+'</p>';
+  if(phase===2 && r.ast_text) s='<p><b>This run:</b> an AST was built from the tokens (see Parse Tree tab).</p>';
+  if(phase===3 && r.symbols) s='<p><b>This run:</b> '+r.symbols.length+' symbol(s) in the table.</p>';
+  if(phase===4 && r.tac) s='<p><b>This run:</b> '+r.tac.length+' TAC instructions generated.</p>';
+  if(phase===5 && r.optimization) s='<p><b>This run:</b> '+r.optimization.original_count+' &rarr; '+r.optimization.optimized_count+' instructions. '+(r.optimization.notes||[]).map(esc).join('<br>')+'</p>';
+  if(phase===6 && r.target_code) s='<p><b>This run:</b> '+r.target_code.length+' target lines; output: <code>'+esc(r.output_lines&&r.output_lines.length?r.output_lines.join(', '):'(none)')+'</code>.</p>';
+  if(r.failed_phase===phase) s+='<p style="color:var(--red)"><b>This phase reported an error</b> - see the Problems tab.</p>';
+  return s;
+}
+function selectLearnPhase(n,switchTab){
+  learnPhase=Math.max(1,Math.min(6,n));
+  var info=PHASE_INFO[learnPhase-1];
+  $('learnContent').innerHTML='<h3>'+esc(info.title)+'</h3>'+info.body+learnSummaryFor(learnPhase);
+  renderLearnNav();
+  if(switchTab) switchBottomTab(info.tab);
+  if(!settings.learn) switchBottomTab('output');
+}
+function renderAll(result){
+  renderOutput(result);
+  renderProblems(result);
+  renderTokens(result);
+  renderAst(result);
+  renderSymbols(result);
+  renderIR(result);
+  renderTarget(result);
+  var failed=result.failed_phase;
+  if(failed) selectLearnPhase(failed,false);
+  else if(result.success) selectLearnPhase(6,false);
+  else renderLearnNav();
+}
+async function compileCode(runFlag){
+  var code=getCode();
+  if(!code.trim()){ toast('Write some code first.'); return; }
+  saveCurrent();
+  setStatus(runFlag?'Compiling and running...':'Compiling...');
+  ['btnRun','btnCompile','btnRun2','btnCompile2'].forEach(function(id){ var b=$(id); if(b) b.disabled=true; });
+  try{
+    var resp=await fetch('/api/compile',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({code:code, stdin:$('stdinInput').value, run:runFlag})});
+    var result=await resp.json();
+    lastResult=result;
+    renderAll(result);
+    activeFile().dirty=false; renderEditorTabs();
+    var firstLine=(code.split('\n').find(function(l){return l.trim();})||'').trim().slice(0,60);
+    pushHistory({time:new Date().toISOString(), name:activeFile().name, code:code,
+      snippet:firstLine, success:!!result.success, failed_phase:result.failed_phase||null});
+    if(result.success){
+      setStatus(runFlag?'Run successful - 6 phases OK':'Compilation successful - 6 phases OK');
+      switchBottomTab(runFlag?'output':'target');
+    } else {
+      setStatus('Failed at Phase '+(result.failed_phase||'?')+' - see Problems');
+      switchBottomTab('problems');
+    }
+  }catch(err){
+    setStatus('Network error - is the server running?');
+    toast('Could not reach the compiler server.');
+  }finally{
+    ['btnRun','btnCompile','btnRun2','btnCompile2'].forEach(function(id){ var b=$(id); if(b) b.disabled=false; });
+  }
+}
+function setStatus(text){ $('statusPhase').textContent=text; }
+
+/* ================= history ================= */
+function getHistory(){ return storeGet('pyphaseviz_history',[]); }
+function pushHistory(entry){
+  var h=getHistory(); h.unshift(entry); h=h.slice(0,20);
+  storeSet('pyphaseviz_history',h); renderHistory();
+}
+function renderHistory(){
+  var h=getHistory(), list=$('historyList'); list.innerHTML='';
+  if(!h.length){ list.innerHTML='<div class="muted" style="font-size:12.5px">No compilations yet this browser session.</div>'; return; }
+  h.forEach(function(entry,i){
+    var d=new Date(entry.time);
+    var b=document.createElement('button');
+    b.className='side-item';
+    b.innerHTML='<span>'+(entry.success?'&#10003;':'&#10007;')+'</span><span><span>'+esc(entry.name)+'</span>'+
+      '<span class="sub">'+esc(entry.snippet||'')+' &middot; '+esc(d.toLocaleTimeString())+
+      (entry.success?'':' &middot; failed phase '+entry.failed_phase)+'</span></span>';
+    b.addEventListener('click',function(){
+      newFile(entry.name.replace(/\..*$/,'')+'_hist.py',entry.code);
+      toast('Loaded from history.');
+    });
+    list.appendChild(b);
+  });
+}
+
+/* ================= examples ================= */
+async function loadExamples(){
+  var list=$('examplesList');
+  try{
+    var resp=await fetch('/api/examples');
+    var data=await resp.json();
+    list.innerHTML='';
+    (data.examples||[]).forEach(function(ex){
+      var b=document.createElement('button');
+      b.className='side-item';
+      b.innerHTML='<span>&#128196;</span><span><span>'+esc(ex.name)+'</span>'+
+        '<span class="sub">'+esc(ex.category)+' - '+esc(ex.description)+'</span></span>';
+      b.addEventListener('click',function(){
+        var base=ex.name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+        newFile(base+'.py',ex.code);
+        toast('Loaded example: '+ex.name);
+      });
+      list.appendChild(b);
+    });
+  }catch(err){
+    list.innerHTML='<div class="muted" style="font-size:12.5px">Examples unavailable (server unreachable).</div>';
+  }
+}
+
+/* ================= settings / theme ================= */
+function applyTheme(theme){
+  settings.theme=theme;
+  document.body.classList.toggle('light',theme==='light');
+  $('themeSelect').value=theme;
+  if(useMonaco && monacoRef) monacoRef.editor.setTheme(theme==='light'?'vs':'vs-dark');
+  storeSet('pyphaseviz_theme',theme);
+}
+function applyLearnSetting(){
+  $('learnChk').checked=settings.learn;
+  $('learnTabBtn').style.display=settings.learn?'':'none';
+  if(!settings.learn && document.querySelector('.btab.active').getAttribute('data-tab')==='learn'){
+    switchBottomTab('output');
+  }
+  renderLearnNav();
+}
+
+/* ================= AI assistant (frontend) ================= */
+var aiHistory=[];
+var aiCodeBlocks=[];
+var attachedSelection='';
+var aiBusy=false;
+
+function setAIStatus(info){
+  var el=$('aiStatus'), dot=$('aiDotTop'), bar=$('statusAI');
+  if(info.configured){
+    el.className='ai-status ok';
+    el.textContent='Gemini connected - model: '+(info.model||'configured')+'. The key stays on the server.';
+    dot.className='ai-dot on'; bar.textContent='AI: Gemini connected';
+  } else {
+    el.className='ai-status warn';
+    el.textContent='Gemini is not configured. Add GEMINI_API_KEY to a .env file (see .env.example) and restart the server. The "Explain compiler errors" action still works locally.';
+    dot.className='ai-dot'; bar.textContent='AI: not configured';
+  }
+}
+async function loadAIStatus(){
+  try{
+    var resp=await fetch('/api/ai/status');
+    var info=await resp.json();
+    setAIStatus(info);
+  }catch(err){
+    $('aiStatus').textContent='Could not check AI status (server unreachable).';
+    $('statusAI').textContent='AI: unknown';
+  }
+}
+function toggleAI(force){
+  var panel=$('aiPanel');
+  var open = (typeof force==='boolean') ? force : !panel.classList.contains('open');
+  panel.classList.toggle('open',open);
+  document.body.classList.toggle('ai-open',open);
+  if(open){ $('aiInput').focus(); }
+}
+function formatAIText(text){
+  /* escape, then bold + inline code; newlines -> <br> */
+  var html=esc(text);
+  html=html.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  html=html.replace(/`([^`\n]+)`/g,'<code class="inline">$1</code>');
+  html=html.replace(/\n/g,'<br>');
+  return html;
+}
+function addUserMessage(text,attached,container){
+  var div=document.createElement('div');
+  div.className='msg user';
+  div.textContent=text + (attached?'\n[code attached]':'');
+  var box=container||$('aiMessages');
+  box.appendChild(div);
+  scrollAI(box);
+  return div;
+}
+function addAssistantMessage(data,container){
+  container=container||$('aiMessages');
+  var div=document.createElement('div');
+  div.className='msg assistant';
+  var srcLabel = data.source==='local' ? 'Local explainer (no API key)' :
+    ('Gemini'+(data.model?' - '+data.model:''));
+  div.innerHTML='<div class="src">'+esc(srcLabel)+'</div>';
+  var reply=String(data.reply||'');
+  /* Split reply into text/code segments by scanning fence pairs explicitly.
+     (A naive split on the fence pattern also matches the CLOSING fence and
+     turns trailing prose into a phantom code block.) */
+  var segments=[];
+  (function(){
+    var fenceRe=/```(?:python|py)?[^\n]*\n/g;
+    var last=0, m;
+    while((m=fenceRe.exec(reply))!==null){
+      if(m.index>last) segments.push({type:'text', text:reply.slice(last,m.index)});
+      var closeIdx=reply.indexOf('```', fenceRe.lastIndex);
+      var codeEnd = closeIdx>=0 ? closeIdx : reply.length;
+      segments.push({type:'code', text:reply.slice(fenceRe.lastIndex, codeEnd).replace(/\n$/,'')});
+      if(closeIdx<0){ last=reply.length; break; }
+      last=closeIdx+3;
+      fenceRe.lastIndex=last;
+    }
+    if(last<reply.length) segments.push({type:'text', text:reply.slice(last)});
+    if(!segments.length) segments.push({type:'text', text:reply});
+  })();
+  segments.forEach(function(seg){
+    if(seg.type==='text'){
+      if(seg.text.trim()) div.insertAdjacentHTML('beforeend','<div>'+formatAIText(seg.text)+'</div>');
+      return;
+    }
+    var code=seg.text;
+    var cbIdx=aiCodeBlocks.push(code)-1;
+    var pre=document.createElement('pre'); pre.className='code-block'; pre.textContent=code;
+    div.appendChild(pre);
+    var actions=document.createElement('div'); actions.className='msg-actions';
+    actions.innerHTML=
+      '<button data-ai-act="insert" data-cb="'+cbIdx+'">Insert into Editor</button>'+
+      '<button data-ai-act="replace" data-cb="'+cbIdx+'">Replace Existing Code</button>'+
+      '<button data-ai-act="copy" data-cb="'+cbIdx+'" class="secondary">Copy Code</button>'+
+      '<button data-ai-act="explain" data-cb="'+cbIdx+'" class="secondary">Explain Code</button>';
+    div.appendChild(actions);
+  });
+  /* approval box for fix/optimize/debug suggestions */
+  if(data.code && ['fix','optimize','debug'].indexOf(data._action||'')>=0){
+    var cur=getCode();
+    if(cur.trim() && cur.trim()!==String(data.code).trim()){
+      var cbIdx2=aiCodeBlocks.push(String(data.code))-1;
+      var box=document.createElement('div'); box.className='suggest-box';
+      box.innerHTML='<h5>AI suggests replacing the current file:</h5>'+
+        '<div class="lbl">Current</div><pre>'+esc(cur.slice(0,2000))+'</pre>'+
+        '<div class="lbl">Suggested</div><pre>'+esc(String(data.code).slice(0,2000))+'</pre>'+
+        '<div class="msg-actions"><button data-ai-act="approve" data-cb="'+cbIdx2+'">Approve - Replace Code</button>'+
+        '<button data-ai-act="reject" class="secondary">Reject</button></div>';
+      div.appendChild(box);
+    }
+  }
+  container.appendChild(div);
+  scrollAI(container);
+  return div;
+}
+function addAIErrorMessage(text,container){
+  var div=document.createElement('div');
+  div.className='msg assistant';
+  div.innerHTML='<div class="src">Assistant</div><div style="color:var(--red)">'+esc(text)+'</div>';
+  (container||$('aiMessages')).appendChild(div);
+  scrollAI(container);
+  return div;
+}
+function scrollAI(el){ var m=el||$('aiMessages'); m.scrollTop=m.scrollHeight; }
+
+async function sendAI(opts){
+  opts=opts||{};
+  if(aiBusy) return;
+  var message=(opts.message!=null?opts.message:$('aiInput').value).trim();
+  var action=opts.action||'ask';
+  var selected=opts.selectedCode!=null?opts.selectedCode:attachedSelection;
+  if(!message && !selected && !opts.code){
+    if(action!=='explain_error'){ toast('Type a message for the AI assistant.'); return; }
+    message='Explain these compiler errors in simple language.';
+  }
+  aiBusy=true;
+  $('btnSendAI').disabled=true;
+  addUserMessage(message, !!selected);
+  var loading=document.createElement('div');
+  loading.className='msg assistant';
+  loading.innerHTML='<span class="loading-txt">Thinking&hellip;</span>';
+  $('aiMessages').appendChild(loading); scrollAI();
+  var historySnapshot=aiHistory.slice();
+  try{
+    var resp=await fetch('/api/ai/chat',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        message:message,
+        code:opts.code!=null?opts.code:getCode(),
+        selected_code:selected||'',
+        history:historySnapshot,
+        action:action,
+        mode:professorMode,
+        context:opts.context||null,
+        diagnostics:action==='explain_error'?lastDiagnostics:[]
+      })});
+    var data=await resp.json();
+    loading.remove();
+    if(!resp.ok || data.error){
+      addAIErrorMessage(data.error||('AI request failed (HTTP '+resp.status+').'));
+      loadAIStatus();
+    } else {
+      data._action=action;
+      addAssistantMessage(data);
+      aiHistory.push({role:'user',text:message+(selected?'\n[attached code:\n'+selected+'\n]':'')});
+      aiHistory.push({role:'model',text:data.reply||''});
+    }
+  }catch(err){
+    loading.remove();
+    addAIErrorMessage('Could not reach the AI service. Make sure the PyPhaseViz server is running.');
+  }finally{
+    aiBusy=false;
+    $('btnSendAI').disabled=false;
+    if(opts.clearInput!==false && !opts.message) $('aiInput').value='';
+    if(!opts.keepAttach){ attachedSelection=''; updateAttachChip(); }
+    scrollAI();
+  }
+}
+function updateAttachChip(){
+  var chip=$('attachChip');
+  if(attachedSelection){ chip.classList.add('show'); $('attachText').textContent=attachedSelection.slice(0,80).replace(/\n/g,' ')+'…'; }
+  else chip.classList.remove('show');
+}
+function attachCurrentSelection(){
+  var sel=getSelectionText();
+  if(!sel.trim()){ toast('Select some code in the editor first.'); return; }
+  attachedSelection=sel; updateAttachChip();
+  toast('Selected code attached to your next AI message.');
+}
+function handleAIActions(e){
+  var btn=e.target.closest?e.target.closest('button[data-ai-act]'):null;
+  if(!btn) return;
+  var act=btn.getAttribute('data-ai-act');
+  if(act==='reject'){ btn.closest('.suggest-box').remove(); toast('Suggestion rejected.'); return; }
+  var code=aiCodeBlocks[parseInt(btn.getAttribute('data-cb'),10)]||'';
+  if(act==='insert') insertIntoEditor(code,false);
+  else if(act==='replace'||act==='approve') insertIntoEditor(code,true);
+  else if(act==='copy'){ fallbackCopy(code); toast('AI code copied to clipboard.'); }
+  else if(act==='explain'){
+    sendAI({action:'explain',message:'Explain this code in simple language.',
+      selectedCode:code,keepAttach:false});
+  }
+}
+$('aiMessages').addEventListener('click',handleAIActions);
+$('profMessages').addEventListener('click',handleAIActions);
+
+/* ================= workspace views: Professor / Detective / Grammar / Reports ================= */
+var professorMode=storeGet('pyphaseviz_profmode','university');
+var profBusy=false, profHistory=[];
+var selectedDetIndex=-1, suggestedFixCode=null, detectiveUndo=null;
+var grammarData=null, derivSteps=[], derivIdx=0;
+
+var PROF_MODE_NOTES={
+  beginner:'Simple English, small examples, jargon defined in one short sentence.',
+  university:'Precise terminology, tied to what this pipeline actually does.',
+  expert:'Algorithms, invariants and complexity — assumes a strong background.'
+};
+var VIEW_IDS={ide:'view-ide',professor:'view-professor',detective:'view-detective',grammar:'view-grammar',reports:'view-reports'};
+
+function switchView(name){
+  document.querySelectorAll('#mainNav .navbtn[data-view]').forEach(function(b){
+    b.classList.toggle('active',b.getAttribute('data-view')===name);
+  });
+  Object.keys(VIEW_IDS).forEach(function(k){
+    var el=$(VIEW_IDS[k]); if(!el) return;
+    if(k==='ide') el.classList.toggle('view-hidden',name!=='ide');
+    else el.classList.toggle('show',name===k);
+  });
+  if(name==='ide' && useMonaco && editor) setTimeout(function(){ editor.layout(); },30);
+  if(name==='detective') renderDetectiveList();
+  if(name==='grammar') loadGrammar();
+  if(name==='reports') renderReports();
+  if(name==='professor') updateProfStatus();
+}
+
+function buildCompilerContext(kind){
+  var r=lastResult; if(!r) return null;
+  function tacTexts(list){ return (list||[]).map(function(i){ return i.instruction; }); }
+  var ctx={};
+  if(kind==='tokens' && r.tokens) ctx.tokens=r.tokens.map(function(t){ return t.type+' '+JSON.stringify(t.value); });
+  if(kind==='symbols' && r.symbols) ctx.symbols=r.symbols;
+  if(kind==='tac' || kind==='all'){
+    if(r.tac) ctx.tac=tacTexts(r.tac);
+    if(r.optimized_tac) ctx.optimized_tac=tacTexts(r.optimized_tac);
+  }
+  if(kind==='all'){
+    ctx.phase='complete pipeline';
+    if(r.tokens) ctx.tokens=r.tokens.map(function(t){ return t.type+' '+JSON.stringify(t.value); });
+    if(r.symbols) ctx.symbols=r.symbols;
+    if(r.ast_text) ctx.ast_text=r.ast_text;
+    if(r.target_code) ctx.target_code=r.target_code.map(function(l){ return l.text; });
+  }
+  return Object.keys(ctx).length?ctx:null;
+}
+
+function updateProfStatus(){
+  var el=$('profStatus'); if(!el) return;
+  var bits=[];
+  if(lastResult){
+    if(lastResult.tokens) bits.push(lastResult.tokens.length+' tokens');
+    if(lastResult.tac) bits.push(lastResult.tac.length+' TAC');
+    if(lastResult.symbols) bits.push(lastResult.symbols.length+' symbols');
+    el.textContent=bits.length?('- last compile: '+bits.join(', ')):'(compile first for context)';
+  } else el.textContent='(compile first for context)';
+}
+
+async function professorSend(message,ctxKind){
+  if(profBusy) return;
+  message=(message||'').trim(); if(!message){ toast('Type a question for the Professor.'); return; }
+  profBusy=true;
+  var box=$('profMessages');
+  addUserMessage(message,false,box);
+  var loading=document.createElement('div'); loading.className='msg assistant';
+  loading.innerHTML='<span class="loading-txt">Professor is thinking&hellip;</span>';
+  box.appendChild(loading); scrollAI(box);
+  var useCtx=$('profUseContext') && $('profUseContext').checked;
+  var context=null;
+  if(ctxKind!==undefined && ctxKind!==null) context=ctxKind?buildCompilerContext(ctxKind):null;
+  else if(useCtx) context=buildCompilerContext('all');
+  if(useCtx && !context && !lastResult) toast('No compilation yet - context not attached. Press Run in the IDE first.');
+  try{
+    var resp=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:message,code:getCode(),selected_code:'',history:profHistory.slice(),
+        action:'professor',mode:professorMode,context:context,diagnostics:[]})});
+    var data=await resp.json();
+    loading.remove();
+    if(!resp.ok || data.error){
+      addAIErrorMessage(data.error||('Professor request failed (HTTP '+resp.status+').'),box);
+      loadAIStatus();
+    } else {
+      data._action='professor';
+      addAssistantMessage(data,box);
+      profHistory.push({role:'user',text:message});
+      profHistory.push({role:'model',text:data.reply||''});
+      if(profHistory.length>20) profHistory=profHistory.slice(-20);
+    }
+  }catch(err){
+    loading.remove();
+    addAIErrorMessage('Could not reach the Professor service. Make sure the PyPhaseViz server is running.',box);
+  }finally{
+    profBusy=false; scrollAI(box);
+  }
+}
+
+/* ---------- Error Detective ---------- */
+function categorizeDiagnostic(d){
+  var text=String(d.text||d.message||'').toLowerCase();
+  var phase=String(d.phase||'').toLowerCase();
+  if(phase.indexOf('lexical')>=0) return 'Lexical Errors';
+  if(phase.indexOf('syntax')>=0) return 'Syntax Errors';
+  if(/phase 6|execution|target code/.test(phase)) return 'Runtime Errors';
+  if(/not supported|unsupported|reserved|only .* supported/.test(text)) return 'Unsupported Language Features';
+  if(/division by zero|step limit|time limit|input exhausted|exceeds the maximum|too large/.test(text)) return 'Runtime Errors';
+  if(/cannot be applied|type mismatch|mismatched|unsupported operand|expected .*number|expected .*string|expected .*boolean/.test(text)) return 'Type Errors';
+  return 'Semantic Errors';
+}
+function diagnosticTitle(d){
+  var t=String(d.text||d.message||'Diagnostic');
+  var first=t.split('.')[0];
+  return first.length>90?first.slice(0,90)+'…':first;
+}
+function relatedName(d){
+  var t=String(d.text||d.message||'');
+  var m=t.match(/'([A-Za-z_][A-Za-z0-9_]*)'/);
+  if(m) return m[1];
+  var words=t.match(/\b[A-Za-z_][A-Za-z0-9_]{1,30}\b/g)||[];
+  for(var i=0;i<words.length;i++){
+    if(!/^(line|column|phase|error|expected|undefined|variable|name|value|operator|statement|token|found|while|true|false|none)$/i.test(words[i])) return words[i];
+  }
+  return '—';
+}
+function navigateToDiagnostic(d){
+  if(!d || !d.line) return;
+  var line=d.line, col=d.column||1;
+  if(useMonaco && editor){
+    editor.setSelection({startLineNumber:line,startColumn:1,endLineNumber:line,endColumn:Math.max(col+1,2)});
+    editor.revealLineInCenter(line);
+  } else goToLine(line,col);
+}
+function renderDetectiveList(){
+  var list=$('detectiveList'); if(!list) return;
+  var diags=lastDiagnostics||[];
+  var errors=diags.filter(function(d){return d.level==='error';}).length;
+  var badge=$('detectiveBadge');
+  if(badge){ badge.style.display=errors?'':'none'; badge.textContent=errors; }
+  $('detectiveCount').textContent=diags.length?('('+diags.length+' from the last compilation)'):'';
+  if(!diags.length){
+    list.innerHTML='<div class="muted" style="font-size:13px">No problems found in the last compilation. Introduce an error (try the “Error Demo” example) and Run again.</div>';
+    return;
+  }
+  list.innerHTML='';
+  diags.forEach(function(d,i){
+    var b=document.createElement('button');
+    b.className='det-item'+(i===selectedDetIndex?' active':'');
+    b.innerHTML='<span class="cat-chip'+(d.level==='error'?' sev-error':' sev-warning')+'">'+esc(categorizeDiagnostic(d))+'</span> '+
+      '<span class="cat-chip '+(d.level==='error'?'sev-error':'sev-warning')+'">'+esc(d.level==='error'?'ERROR':'WARN')+'</span><br>'+
+      esc(diagnosticTitle(d))+
+      '<div class="meta">'+esc(d.phase)+'</div>';
+    b.addEventListener('click',function(){ selectDiagnostic(i); });
+    list.appendChild(b);
+  });
+  if(selectedDetIndex<0 || selectedDetIndex>=diags.length) selectDiagnostic(0,true);
+}
+function selectDiagnostic(i,keepView){
+  selectedDetIndex=i;
+  var d=(lastDiagnostics||[])[i]; if(!d) return;
+  suggestedFixCode=null;
+  var lines=getCode().split('\n');
+  var srcLine=(d.line && lines[d.line-1]!=null)?lines[d.line-1]:'(line not in current editor text — code may have changed since compiling)';
+  var rel=relatedName(d);
+  var detail=$('detectiveDetail');
+  detail.innerHTML=
+    '<h3>'+esc(diagnosticTitle(d))+'</h3>'+
+    '<div style="margin-bottom:8px"><span class="cat-chip '+(d.level==='error'?'sev-error':'sev-warning')+'">'+esc(categorizeDiagnostic(d))+'</span> '+
+    '<span class="cat-chip" style="background:var(--panel2);color:var(--text);border:1px solid var(--border)">'+esc(d.phase)+'</span></div>'+
+    '<div class="kv">'+
+      '<div><b>Category</b>'+esc(categorizeDiagnostic(d))+'</div>'+
+      '<div><b>Compiler phase</b>'+esc(d.phase)+'</div>'+
+      '<div><b>Location</b>Line '+(d.line||'—')+', column '+(d.column||'—')+'</div>'+
+      '<div><b>Related name/token</b><span class="mono">'+esc(rel)+'</span></div>'+
+      '<div><b>Severity</b>'+esc(d.level)+'</div>'+
+    '</div>'+
+    '<h4>Source-code location</h4><div class="src-line">'+esc(srcLine)+'</div>'+
+    '<h4>Compiler diagnostic (source of truth)</h4><p style="font-size:13px;line-height:1.6">'+esc(d.text||d.message||'')+'</p>'+
+    '<div class="btn-row" style="margin-top:10px">'+
+      '<button class="tbtn bordered" data-det-act="explain">Explain Error</button>'+
+      '<button class="tbtn bordered" data-det-act="analyze">Analyze with Professor</button>'+
+      '<button class="tbtn primary" data-det-act="fix">Suggest Fix</button>'+
+      '<button class="tbtn bordered" data-det-act="goto">Go to source</button>'+
+      (detectiveUndo!==null?'<button class="tbtn bordered" data-det-act="undo">Undo applied fix</button>':'')+
+    '</div>'+
+    '<div id="detectiveAIResult" style="margin-top:12px"></div>'+
+    '<div id="detectiveFixPreview" style="margin-top:12px"></div>';
+  document.querySelectorAll('#detectiveList .det-item').forEach(function(el,j){
+    el.classList.toggle('active',j===i);
+  });
+  navigateToDiagnostic(d);
+}
+async function detectiveAsk(action){
+  var d=(lastDiagnostics||[])[selectedDetIndex]; if(!d) return;
+  var out=$('detectiveAIResult'); if(!out) return;
+  out.innerHTML='<div class="msg assistant"><span class="loading-txt">Analyzing&hellip;</span></div>';
+  var messages={
+    explain_error:'Explain this compiler error in simple language and how the student can fix it: '+ (d.text||d.message||''),
+    professor:'Analyze this diagnostic from my compiler and explain the root cause and the correct fix. Diagnostic: '+(d.text||d.message||'')+' at line '+(d.line||'?')+', column '+(d.column||'?')+'.',
+    fix:'Fix my current program so this diagnostic disappears. Give brief explanation, then the corrected FULL program in one python block. Diagnostic: '+(d.text||d.message||'')
+  };
+  try{
+    var resp=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:messages[action]||messages.professor,code:getCode(),selected_code:'',
+        history:[],action:action,mode:professorMode,
+        context:action==='professor'?buildCompilerContext('all'):null,
+        diagnostics:[d]})});
+    var data=await resp.json();
+    out.innerHTML='';
+    if(!resp.ok || data.error){ addAIErrorMessage(data.error||('AI request failed (HTTP '+resp.status+').'),out); loadAIStatus(); return; }
+    if(action!=='fix'){
+      data._action=action; addAssistantMessage(data,out); return;
+    }
+    var preview=$('detectiveFixPreview');
+    if(!data.code){
+      out.innerHTML='<div class="msg assistant">'+formatAIText(data.reply||'The AI did not return a corrected program.')+'</div>';
+      return;
+    }
+    suggestedFixCode=String(data.code);
+    var cur=getCode();
+    preview.innerHTML='<div class="suggest-box"><h5>Preview proposed fix — nothing is applied yet</h5>'+
+      (data.code_valid===false?'<div style="color:var(--red);font-size:12px;margin-bottom:6px">Note: this suggestion does not currently compile in PyPhaseViz.</div>':'')+
+      '<div class="lbl">Current code</div><pre>'+esc(cur.slice(0,2000))+'</pre>'+
+      '<div class="lbl">Suggested code</div><pre>'+esc(suggestedFixCode.slice(0,2000))+'</pre>'+
+      '<div class="msg-actions"><button data-det-act="approve">Apply Fix</button><button data-det-act="reject" class="secondary">Reject Fix</button></div></div>';
+  }catch(err){
+    out.innerHTML='';
+    addAIErrorMessage('Could not reach the AI service. Make sure the PyPhaseViz server is running.',out);
+  }
+}
+function detectiveActionHandler(e){
+  var btn=e.target.closest?e.target.closest('button[data-det-act]'):null;
+  if(!btn) return;
+  var act=btn.getAttribute('data-det-act');
+  var d=(lastDiagnostics||[])[selectedDetIndex];
+  if(act==='explain') detectiveAsk('explain_error');
+  else if(act==='analyze') detectiveAsk('professor');
+  else if(act==='fix') detectiveAsk('fix');
+  else if(act==='goto'){ switchView('ide'); if(d) setTimeout(function(){ navigateToDiagnostic(d); goToLine(d.line||1,d.column||1); },60); }
+  else if(act==='reject'){
+    suggestedFixCode=null;
+    var p=$('detectiveFixPreview'); if(p) p.innerHTML='<div class="muted" style="font-size:13px">Suggested fix rejected. Your code is unchanged.</div>';
+    toast('Fix rejected — editor unchanged.');
+  }
+  else if(act==='approve'){
+    if(!suggestedFixCode) return;
+    detectiveUndo=getCode();
+    var ok=insertIntoEditor(suggestedFixCode,true);
+    if(ok===false){ detectiveUndo=null; return; }
+    suggestedFixCode=null;
+    var p2=$('detectiveFixPreview');
+    if(p2) p2.innerHTML='<div class="msg assistant">Fix applied. <button class="tbtn bordered" data-det-act="undo">Undo applied fix</button></div>';
+    selectDiagnostic(selectedDetIndex,true);
+    switchView('ide');
+    toast('Fix applied. Undo is available in Error Detective.');
+  }
+  else if(act==='undo'){
+    if(detectiveUndo===null) return;
+    setCode(detectiveUndo); markDirty();
+    detectiveUndo=null;
+    var p3=$('detectiveFixPreview'); if(p3) p3.innerHTML='';
+    selectDiagnostic(selectedDetIndex,true);
+    toast('Previous code restored.');
+  }
+}
+
+/* ---------- Grammar Explorer ---------- */
+async function loadGrammar(){
+  if(grammarData) return;
+  try{
+    var resp=await fetch('/api/grammar');
+    grammarData=await resp.json();
+    renderGrammar();
+  }catch(err){
+    var s=$('grammarStrategy'); if(s) s.textContent='Could not load the grammar from the server.';
+  }
+}
+function renderGrammar(){
+  var g=grammarData; if(!g) return;
+  $('grammarStrategy').textContent=g.strategy||'';
+  var ph='<table><tr><th>Level</th><th>Construct</th><th>Symbols</th><th>Associativity</th></tr>';
+  (g.precedence||[]).forEach(function(p){
+    ph+='<tr><td class="mono">'+p.level+'</td><td>'+esc(p.construct)+'</td><td class="mono">'+esc(p.symbols)+'</td><td>'+esc(p.associativity)+'</td></tr>';
+  });
+  $('grammarPrecedence').innerHTML=ph+'</table>';
+  var rules=$('grammarRules'); rules.innerHTML='';
+  (g.production_lines||[]).forEach(function(line,i){
+    var div=document.createElement('div');
+    div.className='grammar-line'; div.textContent=line; div.setAttribute('data-rule',String(i));
+    div.addEventListener('click',function(){ showProduction(line,div); });
+    rules.appendChild(div);
+  });
+  var ntSet={}; (g.nonterminals||[]).forEach(function(n){ ntSet[n]=true; });
+  var html='<table><tr><th>Non-terminal</th><th>FIRST</th><th>FOLLOW</th></tr>';
+  (g.nonterminals||[]).forEach(function(n){
+    html+='<tr><td class="mono tok-type">'+esc(n)+'</td><td class="mono">'+esc((g.first[n]||[]).join(' '))+'</td><td class="mono">'+esc((g.follow[n]||[]).join(' '))+'</td></tr>';
+  });
+  $('grammarFirstFollow').innerHTML=html+'</table>';
+  $('grammarNullable').textContent='Nullable non-terminals (can derive ε): '+((g.nullable||[]).join(', ')||'none')+
+    '. Sets computed by fixed-point iteration over the structured productions (grammar_analysis.py).';
+}
+function showProduction(line,el){
+  document.querySelectorAll('.grammar-line.selected').forEach(function(x){ x.classList.remove('selected'); });
+  if(el) el.classList.add('selected');
+  var g=grammarData||{}; var nts=g.nonterminals||[];
+  var arrow=line.indexOf('->');
+  var lhs=arrow>=0?line.slice(0,arrow).trim():'';
+  var rhs=arrow>=0?line.slice(arrow+2).trim():'';
+  var toks=rhs.split(/\s+/).filter(Boolean);
+  var nonT=[], term=[], eps=false;
+  toks.forEach(function(t){
+    if(t==='ε'){ eps=true; }
+    else if(t.indexOf('|')>=0){ t.split('|').forEach(function(x){ if(x) (nts.indexOf(x)>=0?nonT:term).push(x); }); }
+    else if(nts.indexOf(t)>=0) nonT.push(t);
+    else term.push(t);
+  });
+  var extra=(nts.indexOf(lhs)>=0)?'Non-terminal <b>'+esc(lhs)+'</b> is defined by parse method <code>parse_'+esc(lhs)+'</code> (recursive descent). ':'';
+  $('grammarRuleDetail').innerHTML=extra+
+    'Non-terminals on the right: '+(nonT.length?'<code>'+esc(nonT.join(' '))+'</code>':'none')+'<br>'+
+    'Terminals: '+(term.length?'<code>'+esc(term.join(' '))+'</code>':'none')+
+    (eps?'<br>This alternative derives the empty string (ε).':'');
+}
+function exprText(node){
+  if(!node) return '';
+  switch(node.type){
+    case 'VariableNode': return node.name||'';
+    case 'NumberNode': case 'FloatNode': return String(node.value);
+    case 'StringNode': return '"'+node.value+'"';
+    case 'BoolNode': return node.value?'True':'False';
+    case 'BinaryOpNode': return exprText(node.left)+' '+node.operator+' '+exprText(node.right);
+    case 'UnaryOpNode': return node.operator==='uminus'?('-'+exprText(node.operand)):node.operator==='uplus'?('+'+exprText(node.operand)):node.operator+' '+exprText(node.operand);
+    case 'CallNode': return node.function+'('+((node.arguments||[]).map(exprText).join(', '))+')';
+  }
+  return '';
+}
+var OP_LEVELS={'or':1,'and':2,'==':3,'!=':3,'<':3,'<=':3,'>':3,'>=':3,'+':4,'-':4,'*':5,'/':5,'//':5,'%':5};
+function precedenceWhy(ast){
+  function find(node){
+    if(!node || node.type!=='BinaryOpNode') return null;
+    var lvl=OP_LEVELS[node.operator]||0;
+    var sides=[['left',node.left],['right',node.right]];
+    for(var i=0;i<sides.length;i++){
+      var child=sides[i][1];
+      if(child && child.type==='BinaryOpNode' && (OP_LEVELS[child.operator]||0)>lvl){
+        return {parent:node,child:child};
+      }
+    }
+    return find(node.left)||find(node.right);
+  }
+  var hit=find(ast);
+  var whole=exprText(ast);
+  if(!hit) return '<p class="note" style="font-size:13px;line-height:1.6">Expression <code>'+esc(whole)+'</code> contains no tighter-binding sub-expression inside a looser one, so grouping needs no precedence decision.</p>';
+  return '<p class="note" style="font-size:13px;line-height:1.6">Why precedence works here: in <code>'+esc(whole)+'</code>, the <code>'+esc(hit.child.operator)+'</code> is grouped as a single operand of <code>'+esc(hit.parent.operator)+'</code> — i.e. it evaluates as <code>'+esc(exprText(hit.child))+'</code> first. That is because the grammar stratifies operators: <code>additive → term (("+") term)*</code> and <code>term → factor (("*") factor)*</code>. A <code>*</code> can only appear <b>inside</b> a term, so the parser finishes the whole term before combining additive operands.</p>';
+}
+function renderDeriv(){
+  var box=$('derivList'); if(!box) return;
+  box.innerHTML=derivSteps.map(function(s,i){
+    return '<div class="deriv-step'+(i===derivIdx?' hl':'')+'">'+esc(s)+'</div>';
+  }).join('');
+  $('derivStepLabel').textContent=derivSteps.length?('Step '+(derivIdx+1)+' of '+derivSteps.length):'';
+  var hl=box.querySelector('.deriv-step.hl');
+  if(hl) hl.scrollIntoView({block:'nearest'});
+}
+async function exploreExpr(){
+  var expr=$('exprInput').value.trim();
+  var err=$('exprError'); err.textContent='';
+  if(!expr){ err.textContent='Enter an expression, e.g. a + b * c'; return; }
+  try{
+    var resp=await fetch('/api/grammar/explore',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({expression:expr})});
+    var data=await resp.json();
+    if(!resp.ok || data.error){ err.textContent=data.error||'Could not parse that expression.'; return; }
+    derivSteps=data.derivation||[]; derivIdx=0;
+    $('grammarAst').innerHTML=renderAstNode(data.ast,0);
+    $('exprWhy').innerHTML=precedenceWhy(data.ast);
+    renderDeriv();
+  }catch(e){
+    err.textContent='Could not reach the server to explore that expression.';
+  }
+}
+
+/* ---------- Reports ---------- */
+function renderReports(){
+  var stats=$('reportStats'); if(!stats) return;
+  var r=lastResult;
+  var cells=[
+    ['Outcome', r?(r.success?'Succeeded':'Failed — Phase '+(r.failed_phase||'?')):'No compile yet'],
+    ['Tokens', r?String((r.tokens||[]).length):'—'],
+    ['TAC (orig → opt)', r?((r.tac||[]).length+' → '+(r.optimized_tac||[]).length):'—'],
+    ['Target lines', r?String((r.target_code||[]).length):'—'],
+    ['VM steps', r?String(r.steps||0):'—'],
+    ['Diagnostics', r?String((r.diagnostics||[]).length):'—']
+  ];
+  stats.innerHTML=cells.map(function(c){
+    return '<div class="stat"><div class="num" style="font-size:15px">'+esc(c[1])+'</div><div class="lbl2">'+esc(c[0])+'</div></div>';
+  }).join('');
+  var items=[
+    ['Project title & report information', !!r],
+    ['Original source code', true],
+    ['Lexical analysis token table', !!(r && r.tokens && r.tokens.length)],
+    ['Syntax analysis + AST', !!(r && r.ast_text)],
+    ['Semantic analysis & symbol table', !!(r && r.symbols !== undefined && r.phases)],
+    ['Original three-address code', !!(r && r.tac && r.tac.length)],
+    ['Optimized code + techniques & statistics', !!(r && r.optimization)],
+    ['Generated target code', !!(r && r.target_code && r.target_code.length)],
+    ['Program execution output & memory', !!(r && (r.output_lines!==undefined))],
+    ['Errors and warnings', !!r],
+    ['Compilation performance statistics', !!r]
+  ];
+  $('reportChecklist').innerHTML=items.map(function(it){
+    return '<div class="checkrow">'+(it[1]?'<span class="ok">&#10003;</span>':'<span class="no">—</span>')+'<span>'+esc(it[0])+'</span></div>';
+  }).join('')+'<p class="note" style="margin-top:8px">Sections marked — will still be generated from a fresh compile of the current editor code; they simply had no data in the last compilation.</p>';
+}
+async function generateReport(){
+  var btn=$('btnGenReport'), prog=$('reportProgress');
+  if(!getCode().trim()){ prog.textContent='Write some code in the editor first, then generate the report.'; return; }
+  btn.disabled=true;
+  prog.textContent='Compiling your program and rendering the PDF…';
+  try{
+    var resp=await fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({code:getCode(),stdin:$('stdinInput').value})});
+    if(!resp.ok){
+      var d=await resp.json().catch(function(){return {};});
+      prog.textContent=d.error||('Report generation failed (HTTP '+resp.status+').');
+      return;
+    }
+    var blob=await resp.blob();
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url; a.download='pyphaseviz-compilation-report.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); },2000);
+    prog.textContent='Report downloaded: pyphaseviz-compilation-report.pdf ('+Math.max(1,Math.round(blob.size/1024))+' KB).';
+    toast('Compilation report downloaded.');
+  }catch(err){
+    prog.textContent='Could not reach the server to generate the report.';
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+/* ---------- wiring for the new views ---------- */
+function wireViews(){
+  document.querySelectorAll('#mainNav .navbtn[data-view]').forEach(function(b){
+    b.addEventListener('click',function(){ switchView(b.getAttribute('data-view')); });
+  });
+  /* Professor mode segmented control */
+  var segBtns=document.querySelectorAll('#profModeSeg button[data-prof-mode]');
+  function applyProfMode(m,announce){
+    professorMode=m; storeSet('pyphaseviz_profmode',m);
+    segBtns.forEach(function(b){ b.classList.toggle('active',b.getAttribute('data-prof-mode')===m); });
+    $('profModeNote').textContent=PROF_MODE_NOTES[m]||PROF_MODE_NOTES.university;
+    if(announce) toast('Professor mode: '+m);
+  }
+  segBtns.forEach(function(b){
+    b.addEventListener('click',function(){ applyProfMode(b.getAttribute('data-prof-mode'),true); });
+  });
+  applyProfMode(['beginner','university','expert'].indexOf(professorMode)>=0?professorMode:'university',false);
+  document.querySelectorAll('.suggest-q[data-prof-q]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var ctx=b.getAttribute('data-prof-ctx');
+      professorSend(b.getAttribute('data-prof-q'),ctx);
+    });
+  });
+  $('btnSendProf').addEventListener('click',function(){
+    professorSend($('profInput').value,null);
+    $('profInput').value='';
+  });
+  $('profInput').addEventListener('keydown',function(e){
+    if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); $('btnSendProf').click(); }
+  });
+  /* Detective */
+  $('detectiveDetail').addEventListener('click',detectiveActionHandler);
+  $('detectiveDetail').addEventListener('click',handleAIActions);
+  /* Grammar explorer */
+  $('btnExploreExpr').addEventListener('click',exploreExpr);
+  $('exprInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); exploreExpr(); } });
+  $('btnDerivPrev').addEventListener('click',function(){ if(derivIdx>0){ derivIdx--; renderDeriv(); } });
+  $('btnDerivNext').addEventListener('click',function(){ if(derivIdx<derivSteps.length-1){ derivIdx++; renderDeriv(); } });
+  /* Reports */
+  $('btnGenReport').addEventListener('click',generateReport);
+  /* Interactive AST heads: expand/collapse + select; in the IDE tree also navigate */
+  document.addEventListener('click',function(e){
+    var head=e.target.closest?e.target.closest('.ast-head'):null;
+    if(!head) return;
+    var nodeEl=head.closest('.ast-node'); if(!nodeEl) return;
+    document.querySelectorAll('.ast-head.selected').forEach(function(h){ h.classList.remove('selected'); });
+    head.classList.add('selected');
+    nodeEl.classList.toggle('collapsed');
+    var tgl=head.querySelector('.ast-tgl');
+    if(tgl) tgl.innerHTML=nodeEl.classList.contains('collapsed')?'&#9656;':'&#9662;';
+    if(head.closest('#astTree') && head.getAttribute('data-line')){
+      goToLine(parseInt(head.getAttribute('data-line'),10)||1,1);
+    }
+  });
+}
+
+/* ================= wiring ================= */
+function wireUI(){
+  $('btnToggleLeft').addEventListener('click',function(){ $('leftSidebar').classList.toggle('hidden'); });
+  $('btnToggleAI').addEventListener('click',function(){ toggleAI(); });
+  $('fabAI').addEventListener('click',function(){ toggleAI(); });
+  $('btnCloseAI').addEventListener('click',function(){ toggleAI(false); });
+  $('btnNewFile').addEventListener('click',newBlankFile);
+  $('btnNewFile2').addEventListener('click',newBlankFile);
+  $('btnOpenFile').addEventListener('click',function(){ $('fileInput').click(); });
+  $('fileInput').addEventListener('change',function(e){
+    var file=e.target.files[0]; if(!file) return;
+    file.text().then(function(text){ newFile(file.name,text); toast('Opened '+file.name); });
+    e.target.value='';
+  });
+  $('btnSaveFile').addEventListener('click',saveFile);
+  $('btnDownload2').addEventListener('click',saveFile);
+  $('btnCopyCode').addEventListener('click',copyCode);
+  $('btnFormat').addEventListener('click',formatCode);
+  $('btnRun').addEventListener('click',function(){ compileCode(true); });
+  $('btnRun2').addEventListener('click',function(){ compileCode(true); });
+  $('btnCompile').addEventListener('click',function(){ compileCode(false); });
+  $('btnCompile2').addEventListener('click',function(){ compileCode(false); });
+  $('btnTheme').addEventListener('click',function(){
+    applyTheme(settings.theme==='light'?'dark':'light');
+  });
+  $('themeSelect').addEventListener('change',function(e){ applyTheme(e.target.value); });
+  $('fontSizeInput').addEventListener('change',function(e){
+    var v=Math.max(10,Math.min(22,parseInt(e.target.value,10)||14));
+    settings.fontSize=v; e.target.value=v; applySettingsToEditor(); storeSet('pyphaseviz_font',v);
+  });
+  $('wrapChk').addEventListener('change',function(e){
+    settings.wrap=e.target.checked; applySettingsToEditor(); storeSet('pyphaseviz_wrap',settings.wrap);
+  });
+  $('learnChk').addEventListener('change',function(e){
+    settings.learn=e.target.checked; storeSet('pyphaseviz_learn',settings.learn); applyLearnSetting();
+  });
+  $('btnClearHistory').addEventListener('click',function(){
+    storeSet('pyphaseviz_history',[]); renderHistory(); toast('History cleared.');
+  });
+  $('btnPrevPhase').addEventListener('click',function(){ selectLearnPhase(learnPhase-1,true); });
+  $('btnNextPhase').addEventListener('click',function(){ selectLearnPhase(learnPhase+1,true); });
+  $('btnAskPhase').addEventListener('click',function(){
+    var info=PHASE_INFO[learnPhase-1];
+    toggleAI(true);
+    sendAI({action:'explain_phase',
+      context:Object.assign({phase:'Phase '+learnPhase}, buildCompilerContext('all')||{}),
+      message:'Explain Phase '+learnPhase+' ('+(info?info.title:'')+') in simple language, using my actual compiler outputs where relevant.'});
+  });
+  $('btnSendAI').addEventListener('click',function(){ sendAI({}); });
+  $('btnAttachSelection').addEventListener('click',attachCurrentSelection);
+  $('btnClearAttach').addEventListener('click',function(){ attachedSelection=''; updateAttachChip(); });
+  $('aiInput').addEventListener('keydown',function(e){
+    if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendAI({}); }
+  });
+  document.querySelectorAll('#aiQuick .qchip').forEach(function(chip){
+    chip.addEventListener('click',function(){
+      var action=chip.getAttribute('data-ai-action');
+      toggleAI(true);
+      if(action==='explain_selection'){
+        var sel=getSelectionText();
+        if(!sel.trim()){ toast('Select code in the editor, then use Explain selection.'); return; }
+        sendAI({action:'explain_selection',message:'Explain the selected code step by step in simple language.',selectedCode:sel});
+      } else if(action==='debug'){
+        sendAI({action:'debug',message:'Debug my current code: find syntax, semantic and logic errors, explain them, then give a corrected program.'});
+      } else if(action==='fix'){
+        sendAI({action:'fix',message:'Fix all errors in my current code and give me the corrected full program.'});
+      } else if(action==='optimize'){
+        sendAI({action:'optimize',message:'Suggest optimizations for my current code without changing its output, and give me the optimized full program.'});
+      } else if(action==='explain_error'){
+        sendAI({action:'explain_error',message:'Explain these compiler errors in simple language and how to fix each one.'});
+      } else if(action==='generate_prime'){
+        sendAI({action:'generate',message:'Create a Python program that checks whether a number is prime.'});
+      }
+    });
+  });
+  document.addEventListener('keydown',function(e){
+    var mod=e.ctrlKey||e.metaKey;
+    if(mod && e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); compileCode(true); }
+    else if(mod && (e.key==='s'||e.key==='S')){ e.preventDefault(); e.stopPropagation(); saveFile(); }
+    else if(mod && e.shiftKey && (e.key==='F'||e.key==='f')){ e.preventDefault(); e.stopPropagation(); formatCode(); }
+  },true);
+  wireViews();
+}
+
+/* ================= init ================= */
+function init(){
+  $('themeSelect').value=settings.theme;
+  $('fontSizeInput').value=settings.fontSize;
+  $('wrapChk').checked=settings.wrap;
+  applyTheme(settings.theme);
+  applyLearnSetting();
+  wireUI();
+  renderHistory();
+  loadExamples();
+  loadAIStatus();
+  selectLearnPhase(1,false);
+  setStatus('Ready');
+}
+init();
+})();
+</script>
+</body>
+</html>
